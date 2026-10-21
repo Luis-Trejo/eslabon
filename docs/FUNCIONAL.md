@@ -154,6 +154,29 @@ intradía, momentum de cierre, reacción a noticias, peso de 0DTE, horario 23/5 
   no menos. Ahí ayuda el escenario B: muchas observaciones en poco tiempo.
 - El paper trading **es dato nuevo** que nadie más tiene con nuestras reglas: cada día de paper alimenta el modelo.
 
+### 6.4 La tesis de la "burbuja de la IA" (Kike, 2026-10-21)
+
+> "Hay muchas rarezas por la demanda de tantos componentes: empresas que parece que van bien y de repente van mal.
+> Si los titulares que cambian día a día nos permiten explicar ese comportamiento, ese pequeño diferencial nos va a
+> dar valor. Tenemos que generar nuestro propio modelo."
+
+Queda como hipótesis hija de H-REG:
+
+**H-IA:** *en la era 2023-2026, las noticias y eventos de la cadena de la IA (demanda de componentes, capex de
+hiperescaladores, guías de resultados, restricciones de exportación) explican y anticipan, a horizonte de días,
+movimientos de las acciones y ETFs ligados a esa cadena, más allá de lo que explican el mercado y el sector.*
+
+Implica cosas nuevas en el modelo de conocimiento:
+- Un **grafo de la cadena** (quién le vende a quién: diseño de chips, memoria, foundries, equipo, energía,
+  hiperescaladores), para que una noticia de un eslabón se propague a los demás.
+- **Taxonomía de eventos de IA** cerrada (capex anunciado, pedido o cancelación, escasez, guía de resultados,
+  restricción de exportación, lanzamiento de modelo…).
+- Medir la reacción **fuera de muestra y hacia adelante**, porque los LLM que clasifican titulares ya "conocen" este
+  periodo (look-ahead).
+
+Las fuentes concretas se están investigando (`investigacion/10`); el pre-registro formal se escribe cuando Kike las
+revise.
+
 ## 7. Orden de construcción: rebanadas verticales
 
 En vez de construir capa por capa (primero todos los datos, luego todo el laboratorio…), se construyen **rebanadas
