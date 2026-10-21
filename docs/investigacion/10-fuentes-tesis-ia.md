@@ -141,7 +141,7 @@ más limpia.
 | Serie | Fuente oficial | Costo | Publicación (para point-in-time) | Histórico | Etiqueta |
 |---|---|---|---|---|---|
 | **Ventas mensuales TSMC** | investor.tsmc.com (Excel) + **6-K en EDGAR** | 0 | Antes del día 10 del mes siguiente; sep-2026 salió el **8-oct** y su 6-K quedó **aceptado 2026-10-08 06:12:39 ET** (antes de la apertura de EE.UU.) | **1999-2026** en el Excel | [E] [56][57][58] |
-| **Ventas mensuales de listadas en Taiwán** (UMC, ASE, Hon Hai, Quanta, Wiwynn, Accton, Delta…) | TWSE OpenAPI `t187ap05_P` (sin llave); TPEx tiene la suya | 0 | Regla: antes del día 10 (si es inhábil, siguiente hábil) | **Solo la foto actual**: el histórico hay que guardarlo a diario o sacarlo del IR de cada empresa | [E] API [59][60][61]; regla [E indirecta] [62]; por empresa [NV] |
+| **Ventas mensuales de listadas en Taiwán** (UMC, ASE, Hon Hai, Quanta, Wiwynn, Accton, Delta…) | TWSE OpenAPI `t187ap05_L` (listadas; sin llave) y TPEx `mopsfin_t187ap05_O` (OTC). *Corrección 2026-10-21: `t187ap05_P` es de públicas NO listadas; ver `scripts/archivar/README.md`* | 0 | Regla: antes del día 10 (si es inhábil, siguiente hábil) | **Solo la foto actual**: el histórico hay que guardarlo a diario o sacarlo del IR de cada empresa | [E] API [59][60][61]; regla [E indirecta] [62]; por empresa [NV] |
 | **Exportaciones de Corea, cortes de 10 y 20 días** | Korea Customs Service (comunicado) | 0 | ~día 11 y ~día 21. Ej.: 1-20 sep-2026 publicado el 21-sep: exportaciones +78.3 %, semis +259.4 %, 47.8 % del total | Comunicados; **no hay API** para estos cortes [NV] | [E indirecta] [68][70] |
 | **Exportaciones de Corea, mes** | MOTIR (antes MOTIE); data.go.kr (KCS, XML, sin restricción de uso) | 0 | **Día 1** del mes siguiente (sep-2026: 1-oct, 120.9 mil millones USD, chips 60.3 mil millones); la API mensual se revisa ~día 15 | Varios años (API) | [E] API [65][66]; fechas [E indirecta] [69][71] |
 | **Ventas globales de semis** | SIA (comunicado mensual, compila WSTS) | 0 | ~día 5 del mes M+2 (agosto-2026 salió el 5-oct): rezago ~35 días | WSTS Historical Billings gratis, 40 años, con meses de retraso | [E parcial] [72][73][74] |
@@ -263,7 +263,7 @@ propia desde ya (P2). Evidencia: las revisiones predicen retornos pero decayeron
 |---|---|---|---|---|---|---|
 | **P0** | EDGAR 8-K (2.02, 7.01, 8.01) y **6-K** (TSM, ASML, SKHY) + full-text search | 0 | 10 req/s + User-Agent | 2001+ | Minutos (`acceptanceDateTime`) | Resultados, guías, comunicados materiales de la cadena |
 | **P0** | **TSMC mensual** (Excel IR + 6-K) | 0 | Público | 1999+ | ~día 8-10, antes de la apertura de EE.UU. | Serie estrella de demanda |
-| **P0** | **TWSE OpenAPI `t187ap05_P`** (foto diaria) | 0 | Datos abiertos (data.gov.tw) | Solo desde que se guarde → **empezar ya** | Día 1-10 | Ventas mensuales de ODM/OSAT/redes de Taiwán |
+| **P0** | **TWSE OpenAPI `t187ap05_L`** + TPEx `mopsfin_t187ap05_O` (foto diaria) | 0 | Datos abiertos (data.gov.tw) | Solo desde que se guarde → **archivándose desde 2026-10-21** (`scripts/archivar/`) | Día 1-10 | Ventas mensuales de ODM/OSAT/redes de Taiwán |
 | **P0** | **Exportaciones de Corea** (comunicados 10/20 días + data.go.kr mensual) | 0 | Sin restricción (API) | Mensual varios años; cortes de 10/20 días: desde que se capturen (+ prensa para atrás) | Días 1, 11, 21 | Memoria/HBM → EWY, MU, SKHY |
 | **P0** | **Samsung guía preliminar** (Samsung IR / DART) | 0 | Público | Años | ~1 semana tras cierre de trimestre | Evento de memoria |
 | **P0** | **Federal Register API** (BIS) + fecha de anuncio de BIS | 0 | Público | 1994+ | Día del anuncio | Export controls |
@@ -413,7 +413,8 @@ detectar efectos ≥ ~0.8 %. Por eso se usan también los años viejos como cont
 2. Massive: ¿el add-on Benzinga (99) requiere un plan Stocks base? ¿Starter cubre "todo el histórico" (doc) o 5 años
    (precios)? Se contradicen.
 3. EODHD: año de inicio real del "full history" de noticias. FMP: todo [NV] (403).
-4. Hora de publicación de TSMC en Taiwán; si las 5-6 empresas taiwanesas aparecen en `t187ap05_P`.
+4. Hora de publicación de TSMC en Taiwán. *(Resuelto 2026-10-21: TSMC 2330, UMC 2303, ASE 3711, Hon Hai 2317,
+   Quanta 2382, Wiwynn 6669, Accton 2345, Delta 2308 y Wistron 3231 aparecen en `t187ap05_L`, no en `_P`.)*
 5. Cortes de 10/20 días de Corea: no hay API; ¿hay archivo de comunicados viejos en customs.go.kr para reconstruir
    2019-2023?
 6. Fechas exactas (anuncio vs. FR) de la rescisión de AI Diffusion y de la carta H20; licencias de jul-ago 2025 [NV].
@@ -493,7 +494,7 @@ detectar efectos ≥ ~0.8 %. Por eso se usan también los años viejos como cont
 57. TSMC — comunicado de ventas de sep-2026. https://pr.tsmc.com/english/news/3343 [E]
 58. EDGAR — 6-K de ventas TSMC (accn 0001046179-26-000680). https://www.sec.gov/Archives/edgar/data/1046179/000104617926000680/0001046179-26-000680-index.html [E]
 59. TWSE OpenAPI — swagger. https://openapi.twse.com.tw/v1/swagger.json [E]
-60. TWSE OpenAPI — `t187ap05_P`. https://openapi.twse.com.tw/v1/opendata/t187ap05_P [E]
+60. TWSE OpenAPI — `t187ap05_L` (listadas) https://openapi.twse.com.tw/v1/opendata/t187ap05_L ; `t187ap05_P` (públicas no listadas) https://openapi.twse.com.tw/v1/opendata/t187ap05_P [E, verificado 2026-10-21]
 61. TWSE — términos de uso. https://www.twse.com.tw/zh/page/terms/use.html [E]
 62. UDN — regla del día 10. https://money.udn.com/money/story/5607/9162636 [E indirecta]
 63. Focus Taiwan — Hon Hai sep-2026. https://focustaiwan.tw/business/202610050019 [NV, prensa]
