@@ -17,6 +17,21 @@
 | 4 | Dinero real chico | 3 meses por escalón | 5k → 10k → 20k MXN | **OK explícito en cada escalón y cada arranque** |
 | 5 | Más mercados (Corea, HK) | por definir | — | Con contador de por medio |
 
+## Dos escenarios en paralelo (acordado con Kike el 2026-10-21)
+
+Detalle y números en [`FUENTES-Y-HORIZONTES.md`](FUENTES-Y-HORIZONTES.md).
+
+| | **A. Diario / días-semanas** | **B. Intradía (N veces al día, todo cerrado al final del día)** |
+|---|---|---|
+| Broker | IBKR o Alpaca | Solo sin comisión (Alpaca) o con más capital |
+| Hipótesis | C1 trend multi-activo, C3 overlay de volatilidad, C2 rotación sectorial, insiders, Lazy Prices | H-ID1 última media hora SPY/QQQ, H-ID2 ORB 5 min en QQQ sin apalancar, H-ID4 rango intradía (débil) |
+| Datos | Diarios | Barras de 1 minuto (Alpaca, gratis desde 2016) |
+| Infraestructura | Job diario | Camino casi en tiempo real (segundos) para pocos ETFs |
+
+Los dos pasan por el mismo laboratorio (fase 2), el mismo gestor de riesgo y el mismo paper trading en Alpaca
+(fase 3, gratis para cualquier país). Que Alpaca acepte residentes de México solo decide la **fase 4**: si acepta, A y
+B pueden ir a real; si no, A va con IBKR y B se queda en paper hasta tener más capital.
+
 **¿Cuándo sabremos si "funciona"?** Al cerrar la fase 2 (~6-8 semanas) habrá evidencia de backtest honesto (sí o no).
 La confirmación fuera de muestra real llega con la fase 3: **la decisión de poner dinero es hacia el mes 4-5**, no
 antes. Saltarse el paper es exactamente el tipo de atajo que la evidencia dice que sale caro.
