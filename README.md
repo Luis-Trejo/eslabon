@@ -3,7 +3,8 @@
 Plataforma personal de datos y trading algorítmico multi-mercado (EE.UU. → Corea → Hong Kong/China):
 historia bien arquitectada, backtesting honesto, paper trading y ejecución con riesgo controlado.
 
-**Estado:** Fase 0 (investigación y arquitectura en papel). Sin cuentas reales, sin código de ejecución.
+**Estado:** Fase 0 terminada el 2026-10-21 (investigación y arquitectura en papel), en espera de la revisión de Kike.
+Sin cuentas reales, sin código de ejecución.
 
 ## Fuente de verdad
 
@@ -11,7 +12,9 @@ historia bien arquitectada, backtesting honesto, paper trading y ejecución con 
 |---|---|
 | [docs/VISION.md](docs/VISION.md) | Qué buscamos, qué no, reglas duras |
 | [docs/INVESTIGACION-MERCADOS.md](docs/INVESTIGACION-MERCADOS.md) | Brokers, mercados, datos, estado del arte, impuestos (con fuentes y fechas) |
+| [docs/CONOCIMIENTO.md](docs/CONOCIMIENTO.md) | Scraper y base de conocimiento: fuentes, costo, términos, valor esperado, prioridad |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Lakehouse, backtesting, riesgo, paper trading, monitoreo |
+| [docs/investigacion/](docs/investigacion/) | Notas crudas de la fase 0 con todas las fuentes numeradas |
 | [docs/PLAN.md](docs/PLAN.md) | Fases con criterios de salida medibles |
 | [PROGRESS.md](PROGRESS.md) | Done / In progress / Next / Notes |
 

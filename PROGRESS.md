@@ -3,17 +3,32 @@
 ## Done
 - 2026-10-21 · Alta del repo: README y .gitignore (secretos, datos y artefactos fuera de git).
 - 2026-10-21 · `docs/VISION.md`: qué buscamos, qué no, premisas y reglas duras.
+- 2026-10-21 · Investigación de fase 0 en 7 notas crudas con fuentes fechadas (`docs/investigacion/01..07`): brokers
+  EE.UU., Corea/HK/China, fuentes de datos, estado del arte y librerías, impuestos y regulación MX, infraestructura y
+  costos, capa de conocimiento y redes.
+- 2026-10-21 · `docs/INVESTIGACION-MERCADOS.md`: consolidado con respuestas cortas, costos con capital chico y
+  pendientes para Kike.
+- 2026-10-21 · `docs/CONOCIMIENTO.md` (agregado de Kike): fuentes, costo, términos, valor esperado, prioridad y diseño
+  point-in-time; patrones heredados de la radiografía de praxia-marketing (solo lectura).
+- 2026-10-21 · `docs/ARQUITECTURA.md`: lakehouse local DuckDB + Parquet (bronze/silver/gold), laboratorio con
+  validación honesta, gestor de riesgo, candado de dinero real, observabilidad/HUD, libro fiscal.
+- 2026-10-21 · `docs/PLAN.md`: fases 0-5 con criterios de salida medibles.
 
 ## In progress
-- Fase 0: investigación en paralelo (brokers EE.UU., Corea/HK/China, fuentes de datos, estado del arte y librerías,
-  impuestos y regulación MX, infraestructura y costos, capa de conocimiento/redes). Notas crudas en
-  `docs/investigacion/`.
+- Esperando revisión de Kike de la fase 0 (último criterio de salida de la fase 0).
 
 ## Next
-- Consolidar `docs/INVESTIGACION-MERCADOS.md`.
-- `docs/CONOCIMIENTO.md` (agregado de Kike 2026-10-21: scraper + base de conocimiento; patrones de la radiografía de
-  praxia-marketing, solo lectura).
-- `docs/ARQUITECTURA.md` y `docs/PLAN.md` con la capa de conocimiento integrada.
+- Fase 1, paso 1: repo base (`pyproject.toml`, `.venv`, ruff, pytest, pre-commit con detect-secrets, `config.py`).
+- Fase 1, paso 2: spike de DuckLake → decisión escrita.
+- Fase 1, paso 3: conectores Tiingo/Alpaca + security master + calendario (necesita llaves gratuitas de Kike).
 
 ## Notes
-- Sin cuentas reales, sin credenciales, sin instalaciones globales en fase 0.
+- Sin cuentas reales, sin credenciales, sin instalaciones globales en fase 0. Nada se descargó ni ejecutó de terceros.
+- **Pendientes de Kike** (detalle en `docs/INVESTIGACION-MERCADOS.md` §9): confirmar si Alpaca acepta México; decidir
+  si abrir/fondear IBKR; OK para datos de pago (~49 USD/mes) en fase 2; llevar 12 preguntas al contador; crear llaves
+  gratuitas (Tiingo, Banxico SIE, OpenFIGI, Telegram) como variables `RADAR_*`; instalar `uv` si lo quiere; pedir acceso
+  a Reddit Data API en fase 2.
+- Varias cifras de IBKR salen de extractos oficiales porque su sitio bloqueó la descarga automática: revalidar a mano
+  antes de abrir cuenta. Las cifras de papers citadas de memoria están marcadas [NV].
+- DuckDB 2.0.0 salió el 2026-10-21: se fija 1.5.x hasta 1-2 parches.
+- Cambio de mercado a vigilar: EE.UU. pasa a 23/5 desde el 6-dic-2026 (sujeto a los SIP).
