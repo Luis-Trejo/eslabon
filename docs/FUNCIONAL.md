@@ -174,8 +174,9 @@ Implica cosas nuevas en el modelo de conocimiento:
 - Medir la reacción **fuera de muestra y hacia adelante**, porque los LLM que clasifican titulares ya "conocen" este
   periodo (look-ahead).
 
-Las fuentes concretas se están investigando (`investigacion/10`); el pre-registro formal se escribe cuando Kike las
-revise.
+Fuentes, esquema (taxonomía de 15 eventos, grafo de ~40 nodos, ≤ 12 series de la cadena) y cinco hipótesis hijas
+(H-IA1 a H-IA5) en [`investigacion/10`](investigacion/10-fuentes-tesis-ia.md). El pre-registro formal se escribe
+cuando Kike las revise.
 
 ## 7. Orden de construcción: rebanadas verticales
 
