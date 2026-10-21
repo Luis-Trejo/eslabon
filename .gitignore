@@ -1,0 +1,41 @@
+# Secretos: las credenciales viven SOLO en variables de entorno (regla dura #2)
+.env
+.env.*
+*.key
+*.pem
+secrets/
+credentials*
+*token*.json
+
+# Datos: el lakehouse no va a git (se regenera desde la ingesta)
+data/
+lake/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Experimentos y artefactos
+mlruns/
+mlartifacts/
+artifacts/
+reports/runs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Config local de Claude
+.claude/settings.local.json

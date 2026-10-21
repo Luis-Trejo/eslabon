@@ -1,0 +1,24 @@
+# radar-mercados
+
+Plataforma personal de datos y trading algorítmico multi-mercado (EE.UU. → Corea → Hong Kong/China):
+historia bien arquitectada, backtesting honesto, paper trading y ejecución con riesgo controlado.
+
+**Estado:** Fase 0 (investigación y arquitectura en papel). Sin cuentas reales, sin código de ejecución.
+
+## Fuente de verdad
+
+| Documento | Qué contiene |
+|---|---|
+| [docs/VISION.md](docs/VISION.md) | Qué buscamos, qué no, reglas duras |
+| [docs/INVESTIGACION-MERCADOS.md](docs/INVESTIGACION-MERCADOS.md) | Brokers, mercados, datos, estado del arte, impuestos (con fuentes y fechas) |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Lakehouse, backtesting, riesgo, paper trading, monitoreo |
+| [docs/PLAN.md](docs/PLAN.md) | Fases con criterios de salida medibles |
+| [PROGRESS.md](PROGRESS.md) | Done / In progress / Next / Notes |
+
+## Reglas duras (resumen)
+
+1. Nada de dinero real ni órdenes reales sin el OK explícito de Kike en el momento.
+2. Credenciales solo por variables de entorno; nunca en archivos, git ni logs.
+3. El gestor de riesgo va antes que cualquier modelo; ninguna señal llega a ejecución sin pasar por él.
+4. Backtesting honesto: fuera de muestra, walk-forward, costos reales, sin look-ahead ni sesgo de supervivencia.
+5. Evidencia o nada: toda afirmación de rendimiento con su corrida, periodo y costos.
