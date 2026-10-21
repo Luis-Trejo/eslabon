@@ -224,14 +224,15 @@ def configurar_log(base: Path) -> None:
     for h in list(log.handlers):
         log.removeHandler(h)
         h.close()
-    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%dT%H:%M:%SZ")
     fmt.converter = time.gmtime  # el log va en UTC, igual que el manifiesto
     archivo = logging.FileHandler(base / "archivador.log", encoding="utf-8")
     archivo.setFormatter(fmt)
-    consola = logging.StreamHandler(sys.stderr)
-    consola.setFormatter(fmt)
     log.addHandler(archivo)
-    log.addHandler(consola)
+    if sys.stderr is not None:  # con pythonw.exe (tarea programada) no hay consola
+        consola = logging.StreamHandler(sys.stderr)
+        consola.setFormatter(fmt)
+        log.addHandler(consola)
 
 
 def correr(
