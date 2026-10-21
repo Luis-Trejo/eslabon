@@ -1,0 +1,185 @@
+capa,ticker,nombre,tamano,liquidez_aprox_usd_dia,sic_mx,prioridad,nota
+L01_nube,MSFT,Microsoft,mega,>1000M,Si,P0,Azure; capex XBRL; PPA Constellation (Crane); clientes Nebius/IREN/CoreWeave
+L01_nube,AMZN,Amazon,mega,>1000M,Si,P0,AWS/Trainium; PPAs Talen 1.92 GW y Vistra 1.2 GW; X-energy; Anthropic
+L01_nube,GOOGL,Alphabet,mega,>1000M,Si,P0,GCP/TPU (diseño con AVGO); Kairos; NextEra Duane Arnold; Elementl; backstops TeraWulf/Cipher
+L01_nube,META,Meta Platforms,mega,>1000M,Si,P0,capex; PPAs Constellation Clinton y Vistra 2.6 GW; Oklo; TerraPower; CoreWeave
+L01_nube,ORCL,Oracle,mega,>1000M,Si,P0,OCI/Stargate con OpenAI; Bloom 2.8 GW (NV); RPO
+L01_nube,CRWV,CoreWeave,large,>1000M,Si,P1,neocloud; clientes MSFT/OpenAI/META (8-K); muy apalancado
+L01_nube,NBIS,Nebius Group,large,200-1000M,Si,P1,neocloud; contrato MSFT 17.4 mil M USD (6-K 2025-09-08)
+L01_nube,IREN,IREN,large,200-1000M,No,P1,exminera a nube IA; contrato MSFT 9.7 mil M; Dell proveedor; no esta en SIC
+L01_nube,APLD,Applied Digital,mid,200-1000M,No,P1,campus HPC arrendados a neoclouds; no esta en SIC
+L01_nube,CIFR,Cipher (Cipher Digital),mid,200-1000M,Si,P1,lease 168 MW a Fluidstack con backstop de Google (8-K 2025-09-25)
+L01_nube,WULF,TeraWulf,mid,200-1000M,Si,P1,leases a Fluidstack con backstop y warrants de Google (8-K 2025-08-14)
+L01_nube,CORZ,Core Scientific,mid,50-200M,No,P2,hospedaje para CoreWeave; poco cubierta
+L01_nube,GLXY,Galaxy Digital,mid,50-200M,Si,P2,campus Helios para CoreWeave (NV)
+L02_diseno,NVDA,NVIDIA,mega,>1000M,Si,P0,lider; 2 clientes directos 22% y 14% (10-K FY26); evento ancla del grafo
+L02_diseno,AMD,Advanced Micro Devices,mega,>1000M,Si,P0,Instinct; OpenAI 6 GW + warrant (8-K 2025-10-06)
+L02_diseno,AVGO,Broadcom,mega,>1000M,Si,P0,ASICs custom (TPU/OpenAI 10 GW) y switches Ethernet
+L02_diseno,MRVL,Marvell Technology,large,>1000M,Si,P0,ASICs custom y DSP opticos
+L02_diseno,ARM,Arm Holdings,large,200-1000M,Si,P1,IP de CPU (Grace/Graviton/Axion)
+L02_diseno,QCOM,Qualcomm,large,200-1000M,Si,P2,entrada a data center (AI200/250); mayormente movil
+L02_diseno,MPWR,Monolithic Power Systems,large,200-1000M,Si,P1,modulos de potencia para GPU/aceleradores
+L02_diseno,SNPS,Synopsys,large,200-1000M,Si,P2,EDA
+L02_diseno,CDNS,Cadence Design Systems,large,200-1000M,Si,P2,EDA
+L02_diseno,RMBS,Rambus,mid,50-200M,Si,P1,chips de interfaz de memoria (RCD/MRDIMM); poco cubierta
+L02_diseno,SITM,SiTime,mid,50-200M,Si,P1,timing MEMS en servidores y opticos; poco cubierta
+L02_diseno,NVTS,Navitas Semiconductor,small,50-200M,Si,P1,GaN/SiC para 800 V DC en racks; especulativa
+L03_memoria,MU,Micron Technology,mega,>1000M,Si,P0,HBM/DRAM/NAND; 8-K 8.01 sobre HBM
+L03_memoria,SKHY,SK hynix (ADR),mega,200-1000M,Si (verificar serie),P0,lider HBM; 6-K/20-F; ADR desde jul-2026; liquidez en EE.UU. por confirmar
+L03_memoria,SNDK,Sandisk,large,>1000M,Si,P1,NAND/SSD empresarial
+L03_memoria,WDC,Western Digital,large,200-1000M,Si,P1,HDD nearline para data centers
+L03_memoria,STX,Seagate Technology,large,200-1000M,Si,P1,HDD HAMR
+L03_memoria,SIMO,Silicon Motion (ADR),small,10-50M,Si,P2,controladores SSD; poco cubierta
+L04_foundry,TSM,Taiwan Semiconductor (ADR),mega,>1000M,Si,P0,foundry y CoWoS; ventas mensuales 6-K
+L04_foundry,INTC,Intel,large,>1000M,Si,P1,foundry 18A/14A; NVIDIA invirtio 5 mil M (8-K)
+L04_foundry,ASX,ASE Technology (ADR),large,50-200M,Si,P1,OSAT y empaquetado avanzado; ventas mensuales TWSE
+L04_foundry,AMKR,Amkor Technology,mid,50-200M,Si,P1,OSAT; empaquetado avanzado en Arizona
+L04_foundry,TSEM,Tower Semiconductor,mid,50-200M,Si,P1,fotonica de silicio para opticos 800G/1.6T; poco cubierta
+L04_foundry,GFS,GlobalFoundries,large,50-200M,Si,P2,nodos maduros y fotonica
+L04_foundry,UMC,United Microelectronics (ADR),large,10-50M,Si,P2,nodos maduros; ventas mensuales TWSE
+L05_equipo,ASML,ASML Holding (ADR),mega,>1000M,Si,P0,monopolio EUV; cuello de botella de capacidad; 6-K
+L05_equipo,AMAT,Applied Materials,large,>1000M,Si,P0,deposicion/grabado; exposicion China
+L05_equipo,LRCX,Lam Research,large,>1000M,Si,P0,grabado/deposicion; HBM y GAA
+L05_equipo,KLAC,KLA,large,200-1000M,Si,P0,inspeccion y metrologia
+L05_equipo,TER,Teradyne,large,200-1000M,Si,P1,pruebas de GPU/HBM
+L05_equipo,ONTO,Onto Innovation,mid,50-200M,Si,P1,inspeccion de empaquetado avanzado
+L05_equipo,CAMT,Camtek,mid,50-200M,No,P1,inspeccion HBM/CoWoS; Israel; no esta en SIC
+L05_equipo,FORM,FormFactor,mid,10-50M,No,P1,probe cards para HBM; no esta en SIC
+L05_equipo,AEIS,Advanced Energy,mid,10-50M,No,P1,fuentes de poder para equipo y data centers; no esta en SIC
+L05_equipo,NVMI,Nova,mid,10-50M,No,P2,metrologia; no esta en SIC
+L05_equipo,ACMR,ACM Research,small,10-50M,Si,P2,limpieza de obleas; alta exposicion China
+L05_equipo,KLIC,Kulicke & Soffa,small,10-50M,No,P2,bonding/TCB
+L05_equipo,MKSI,MKS,mid,50-200M,Si,P2,laser/vacio/quimicos para fabs
+L06_materiales,LIN,Linde,mega,200-1000M,Si,P2,gases industriales para fabs
+L06_materiales,APD,Air Products,large,200-1000M,Si,P2,gases industriales
+L06_materiales,ENTG,Entegris,large,50-200M,Si,P1,filtracion y consumibles de fab
+L06_materiales,AXTI,AXT,small,10-50M,No,P1,sustratos InP para laseres; riesgo de permisos de exportacion de China; no esta en SIC
+L06_materiales,FCX,Freeport-McMoRan,large,>1000M,Si,P1,cobre (red electrica y data centers)
+L06_materiales,SCCO,Southern Copper,large,50-200M,Si,P2,cobre; Grupo Mexico
+L06_materiales,MP,MP Materials,mid,200-1000M,Si,P2,tierras raras e imanes
+L07_redes,ANET,Arista Networks,large,>1000M,Si,P0,switches Ethernet para clusters
+L07_redes,COHR,Coherent,large,200-1000M,Si,P0,transceptores 800G/1.6T y laseres
+L07_redes,LITE,Lumentum,large,200-1000M,Si,P0,laseres EML y CPO
+L07_redes,CRDO,Credo Technology,large,200-1000M,Si,P1,cables AEC y DSP; 2 clientes >10% (10-K FY26)
+L07_redes,ALAB,Astera Labs,large,200-1000M,Si,P1,retimers PCIe/CXL y switches; concentracion alta (NV)
+L07_redes,CIEN,Ciena,large,200-1000M,Si,P1,optica coherente DCI
+L07_redes,GLW,Corning,large,200-1000M,Si,P1,fibra optica
+L07_redes,FN,Fabrinet,large,200-1000M,Si,P1,manufactura optica por contrato
+L07_redes,APH,Amphenol,mega,>1000M,Si,P1,conectores y cable de cobre de rack
+L07_redes,AAOI,Applied Optoelectronics,small,200-1000M,No,P1,transceptores; muy volatil y poco cubierta; no esta en SIC
+L07_redes,CSCO,Cisco,mega,>1000M,Si,P2,redes; exposicion IA menor en proporcion
+L08_servidores,SMCI,Super Micro Computer,large,>1000M,Si,P0,4 clientes >10%; un proveedor 64.4% de compras (10-K FY25)
+L08_servidores,DELL,Dell Technologies,large,>1000M,Si,P0,servidores IA; proveedor de IREN 5.8 mil M
+L08_servidores,HPE,Hewlett Packard Enterprise,large,200-1000M,Si,P1,servidores y redes (Juniper)
+L08_servidores,CLS,Celestica,large,200-1000M,Si,P1,ODM; 3 clientes 32/14/12% (10-K FY25)
+L08_servidores,FLEX,Flex,large,200-1000M,Si,P1,manufactura; energia y enfriamiento de rack
+L08_servidores,JBL,Jabil,large,200-1000M,Si,P2,manufactura por contrato
+L08_servidores,SANM,Sanmina,mid,50-200M,No,P2,manufactura de racks (planta ex-ZT Systems; NV); no esta en SIC
+L08_servidores,PSTG,Pure Storage,large,200-1000M,No,P2,almacenamiento flash; no esta en SIC
+L08_servidores,NTAP,NetApp,large,200-1000M,Si,P2,almacenamiento empresarial
+L09_energia,CEG,Constellation Energy,large,>1000M,Si,P0,nuclear; PPAs MSFT y META; compro Calpine (ene-2026)
+L09_energia,VST,Vistra,large,>1000M,Si,P0,PPAs AWS 1.2 GW y META 2.6 GW (8-K)
+L09_energia,TLN,Talen Energy,large,200-1000M,No,P0,PPA AWS 1.92 GW (8-K 2025-06-11); no esta en SIC
+L09_energia,GEV,GE Vernova,mega,>1000M,Si,P0,turbinas de gas; backlog+reservas 116 GW (2T26)
+L09_energia,CCJ,Cameco,large,200-1000M,Si,P0,uranio; Westinghouse
+L09_energia,NRG,NRG Energy,large,200-1000M,Si,P1,gas Texas; LS Power; GEV/Kiewit
+L09_energia,NEE,NextEra Energy,mega,>1000M,Si,P1,Duane Arnold-Google; renovables
+L09_energia,BE,Bloom Energy,large,>1000M,Si,P1,celdas SOFC detras del medidor (Oracle/AEP; NV)
+L09_energia,OKLO,Oklo,large,>1000M,Si,P1,SMR; acuerdo Meta 1.2 GW; sin ingresos
+L09_energia,SMR,NuScale Power,mid,200-1000M,No,P1,SMR; no esta en SIC
+L09_energia,LEU,Centrus Energy,mid,200-1000M,No,P1,enriquecimiento/HALEU; no esta en SIC
+L09_energia,BWXT,BWX Technologies,large,200-1000M,Si,P1,combustible y componentes nucleares
+L09_energia,D,Dominion Energy,large,200-1000M,Si,P1,Virginia (data center alley); MOU SMR con Amazon
+L09_energia,AEP,American Electric Power,large,200-1000M,Si,P1,Ohio/PJM; grandes cargas
+L09_energia,NNE,Nano Nuclear Energy,small,50-200M,No,P2,microreactores; especulativa; no esta en SIC
+L09_energia,UEC,Uranium Energy,mid,200-1000M,No,P2,uranio EE.UU.; no esta en SIC
+L09_energia,SO,Southern Company,large,200-1000M,Si,P2,Georgia; grandes cargas
+L09_energia,DUK,Duke Energy,large,200-1000M,Si,P2,Carolinas
+L09_energia,ETR,Entergy,large,200-1000M,Si,P2,Louisiana (campus Meta; NV)
+L09_energia,PEG,PSEG,large,200-1000M,Si,P2,nuclear NJ en PJM
+L09_energia,EQT,EQT,large,200-1000M,Si,P2,gas Apalaches para data centers
+L09_energia,WMB,Williams Companies,large,200-1000M,Si,P2,ductos y generacion para data centers (NV)
+L09_energia,FLNC,Fluence Energy,mid,50-200M,Si,P2,almacenamiento en baterias
+L10_red_electrica,ETN,Eaton,large,>1000M,Si,P0,equipo electrico de data center (UPS/switchgear)
+L10_red_electrica,PWR,Quanta Services,large,200-1000M,Si,P0,construccion de transmision y subestaciones
+L10_red_electrica,FIX,Comfort Systems USA,large,200-1000M,Si,P1,contratista mecanico/electrico; data centers
+L10_red_electrica,EME,EMCOR,large,200-1000M,Si,P1,contratista electrico/mecanico
+L10_red_electrica,MTZ,MasTec,large,200-1000M,Si,P1,infraestructura y transmision
+L10_red_electrica,CAT,Caterpillar,mega,>1000M,Si,P1,generadores y turbinas Solar
+L10_red_electrica,PRIM,Primoris,mid,50-200M,Si,P1,construccion electrica y renovables
+L10_red_electrica,DY,Dycom,mid,50-200M,Si,P1,fibra para data centers
+L10_red_electrica,POWL,Powell Industries,small,10-50M,No,P1,switchgear; poco cubierta; no esta en SIC
+L10_red_electrica,IESC,IES Holdings,mid,10-50M,No,P1,electrico para data centers; poco cubierta; no esta en SIC
+L10_red_electrica,NVT,nVent,large,200-1000M,No,P1,gabinetes y enfriamiento liquido; no esta en SIC
+L10_red_electrica,HUBB,Hubbell,large,200-1000M,Si,P2,equipo de red de utilities
+L10_red_electrica,CMI,Cummins,large,200-1000M,Si,P2,gensets de respaldo
+L10_red_electrica,GNRC,Generac,mid,200-1000M,Si,P2,generadores de respaldo
+L10_red_electrica,MYRG,MYR Group,mid,10-50M,No,P2,construccion de transmision; no esta en SIC
+L10_red_electrica,AMSC,American Superconductor,small,50-200M,Si,P2,equipo de red; volatil
+L11_enfriamiento,VRT,Vertiv,large,>1000M,Si,P0,energia y enfriamiento de data center
+L11_enfriamiento,TT,Trane Technologies,large,200-1000M,Si,P1,chillers
+L11_enfriamiento,JCI,Johnson Controls,large,200-1000M,Si,P1,chillers y control
+L11_enfriamiento,MOD,Modine,mid,200-1000M,No,P1,enfriamiento de data center; no esta en SIC
+L11_enfriamiento,AAON,AAON,mid,50-200M,Si,P1,HVAC y enfriamiento liquido; poco cubierta
+L11_enfriamiento,CARR,Carrier Global,large,200-1000M,Si,P2,HVAC; IA menor en proporcion
+L11_enfriamiento,SPXC,SPX Technologies,mid,50-200M,No,P2,HVAC/torres de enfriamiento; no esta en SIC
+L12_agua,XYL,Xylem,large,200-1000M,Si,P1,bombas y tratamiento de agua
+L12_agua,ECL,Ecolab,large,200-1000M,Si,P1,tratamiento de agua de enfriamiento
+L12_agua,AWK,American Water Works,large,200-1000M,Si,P2,utility de agua
+L12_agua,VLTO,Veralto,large,50-200M,Si,P2,calidad de agua
+L12_agua,WTRG,Essential Utilities,mid,50-200M,Si,P2,utility de agua y gas
+L12_agua,WTS,Watts Water,mid,50-200M,Si,P2,valvulas y control de agua
+L13_reits,EQIX,Equinix,large,>1000M,Si,P0,REIT de colocacion
+L13_reits,DLR,Digital Realty,large,200-1000M,Si,P0,REIT hiperescala
+L13_reits,IRM,Iron Mountain,large,200-1000M,Si,P1,data centers dentro de REIT de archivo
+L13_reits,AMT,American Tower,large,200-1000M,Si,P2,CoreSite dentro de REIT de torres
+L14_software,PLTR,Palantir,mega,>1000M,Si,P1,IA aplicada; muy alta valuacion
+L14_software,NOW,ServiceNow,large,>1000M,Si,P2,software empresarial con agentes
+L14_software,SNOW,Snowflake,large,200-1000M,Si,P2,datos para IA
+L14_software,DDOG,Datadog,large,200-1000M,Si,P2,observabilidad; clientes nativos IA
+L14_software,MDB,MongoDB,mid,200-1000M,Si,P2,bases de datos
+L14_software,AI,C3.ai,small,50-200M,Si,P2,IA empresarial; especulativa
+L14_software,SOUN,SoundHound AI,small,200-1000M,Si,P2,IA de voz; especulativa
+L14_perdedores,ADBE,Adobe,large,>1000M,Si,P1,riesgo de disrupcion por IA generativa
+L14_perdedores,CRM,Salesforce,large,>1000M,Si,P2,SaaS por asiento: riesgo de agentes
+L14_perdedores,ACN,Accenture,large,200-1000M,Si,P2,consultoria/BPO
+L14_perdedores,IT,Gartner,large,200-1000M,Si,P2,investigacion sustituible por IA
+L14_perdedores,EPAM,EPAM Systems,mid,50-200M,Si,P2,servicios TI
+L14_perdedores,CNXC,Concentrix,small,10-50M,No,P2,call centers; no esta en SIC
+L14_perdedores,UPWK,Upwork,small,10-50M,Si,P2,freelance
+L14_perdedores,FVRR,Fiverr,small,10-50M,Si,P2,freelance
+L14_perdedores,CHGG,Chegg,small,<10M,Si,P2,caso clasico de perdedor por IA
+ETF,SPY,SPDR S&P 500,ETF,>1000M,Si,P0,benchmark de mercado
+ETF,QQQ,Invesco QQQ,ETF,>1000M,Si,P0,benchmark Nasdaq-100
+ETF,SMH,VanEck Semiconductor,ETF,>1000M,Si,P0,benchmark semis (cap-weighted; NVDA ~20%); gasto 0.35%
+ETF,SOXX,iShares Semiconductor,ETF,>1000M,Si,P0,benchmark semis mas repartido; gasto 0.33%
+ETF,SOXQ,Invesco PHLX Semiconductor,ETF,10-50M,Si,P2,semis mas barato (0.19%)
+ETF,PSI,Invesco Semiconductors,ETF,10-50M,Si,P2,semis 0.55%
+ETF,XSD,SPDR S&P Semiconductor,ETF,10-50M,Si,P1,semis de peso igual: benchmark de las chicas; 0.35%
+ETF,XLK,Technology Select Sector SPDR,ETF,>1000M,Si,P1,benchmark tecnologia; 0.08%
+ETF,IGV,iShares Expanded Tech-Software,ETF,200-1000M,Si,P0,benchmark software y lado de riesgo (perdedores)
+ETF,AIQ,Global X AI & Technology,ETF,50-200M,Si,P1,tematico IA amplio; 0.68%
+ETF,ARTY,iShares Future AI & Tech,ETF,10-50M,Si,P1,tematico IA con semis/redes; 0.47%
+ETF,BOTZ,Global X Robotics & AI,ETF,50-200M,Si,P2,robotica; 0.68%
+ETF,CHAT,Roundhill Generative AI,ETF,10-50M,No,P2,IA generativa; no esta en SIC
+ETF,XLU,Utilities Select Sector SPDR,ETF,200-1000M,Si,P0,benchmark utilities; 0.08%
+ETF,VPU,Vanguard Utilities,ETF,10-50M,Si,P2,utilities 0.09%
+ETF,GRID,First Trust Smart Grid,ETF,50-200M,Si,P0,benchmark red electrica; 0.56%
+ETF,AIPO,Defiance AI & Power Infrastructure,ETF,10-50M,No,P1,energia para IA pura (PWR/GEV/ETN/VRT/BE); no esta en SIC
+ETF,POWR,iShares U.S. Power Infrastructure,ETF,10-50M,Si,P2,infraestructura electrica 0.39%
+ETF,ZAP,Global X U.S. Electrification,ETF,<10M,Si,P2,electrificacion 0.50%
+ETF,PAVE,Global X U.S. Infrastructure Development,ETF,50-200M,Si,P2,infraestructura amplia
+ETF,URA,Global X Uranium,ETF,200-1000M,Si,P1,benchmark uranio; 0.69%
+ETF,NLR,VanEck Uranium & Nuclear,ETF,50-200M,Si,P1,nuclear + uranio (CEG/PEG/CCJ); 0.52%
+ETF,URNM,Sprott Uranium Miners,ETF,10-50M,No,P2,mineras de uranio; no esta en SIC
+ETF,NUKZ,Range Nuclear Renaissance,ETF,<10M,No,P2,nuclear; no esta en SIC
+ETF,DTCR,Global X Data Center & Digital Infra,ETF,10-50M,Si,P1,benchmark REITs de data center/torres; 0.50%
+ETF,SRVR,Pacer Data & Infrastructure RE,ETF,<10M,No,P2,REITs data center; no esta en SIC
+ETF,RACK,VanEck Data Center Supply Chain,ETF,<10M,Si,P2,nuevo (jun-2026); muy chico
+ETF,PHO,Invesco Water Resources,ETF,10-50M,Si,P1,benchmark agua; 0.59%
+ETF,FIW,First Trust Water,ETF,10-50M,Si,P2,agua 0.50%
+ETF,CGW,Invesco S&P Global Water,ETF,<10M,Si,P2,agua global 0.58%
+ETF,COPX,Global X Copper Miners,ETF,50-200M,Si,P2,cobre 0.65%
+ETF,ICLN,iShares Global Clean Energy,ETF,50-200M,Si,P2,renovables 0.38%
+ETF,EWT,iShares MSCI Taiwan,ETF,200-1000M,Si,P1,cadena de Taiwan (TSMC/Hon Hai/Quanta)
+ETF,EWY,iShares MSCI South Korea,ETF,200-1000M,Si,P1,memoria (Samsung/SK hynix)
