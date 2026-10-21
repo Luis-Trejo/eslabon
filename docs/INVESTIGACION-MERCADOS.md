@@ -213,6 +213,27 @@ En corto: **P0 gratis** = SEC EDGAR (con `acceptanceDateTime`), Form 4, 8-K, 10-
 post leído** (pago por uso desde 2026) y su evidencia es débil; TikTok no es elegible desde México; HKEXnews prohíbe el
 acceso programático.
 
+## 8b. Alpaca: lo que confirmó Kike en sus páginas (2026-10-21)
+
+Fuentes: páginas de países (feb-2026), no residentes (oct-2025), guía de cuenta para no residentes (actualizada el
+11-mar-2026), Market Data API, Brokerage Fee Schedule e Intraday Margin Rule.
+
+| Tema | Lo que dice Alpaca | Implicación |
+|---|---|---|
+| ¿México? | **No hay lista pública**: "contact support@alpaca.markets". La alta dice "195+ países"; Canadá es ejemplo de **no** soportado | Sigue pendiente: hay que escribirles |
+| Paper | Se crea al registrarse (con MFA) **antes** de pedir cuenta real | Podemos arrancar paper sin esperar respuesta |
+| Requisitos de cuenta real | Tax ID del país (RFC), identificación con foto, comprobante de domicilio, selfie; W-8BEN automático | Nada raro |
+| Mínimo | 1 USD | — |
+| Comisión | 0 en **cuentas cash** individuales vía API; se reservan cobrar si el flujo es "non-retail" | Preguntar si aplica igual en margin y si muchas órdenes intradía cuentan como "non-retail" |
+| Fondeo | Varía por país; "Local Currency Transfers" **1.5 %, tope 40 USD** por operación; retiro por wire internacional 35 USD | Con 20 mil pesos, fondear en moneda local cuesta ~1.5 % (~300 MXN) |
+| PDT | Ya aplican la **Intraday Margin Rule**: sin conteo de day trades ni mínimo de 25k (su FAQ de no residentes todavía dice lo contrario: texto viejo) | Bien para el escenario B |
+| Margin | Reg T: **mínimo 2,000 USD** de capital | Con 5-20 mil pesos **no hay margin** → cuenta cash con liquidación T+1 |
+| Datos | Básico gratis: tiempo real **solo IEX**, histórico desde 2016 sin los últimos 15 min, 200 llamadas/min. Algo Trader Plus: 99 USD/mes | Hay que operar con el feed gratis: 99 USD/mes sería ~10 % mensual de 1,000 USD |
+
+**Consecuencia para el escenario B (intradía):** con menos de 2,000 USD la cuenta es cash. El efectivo de una venta
+liquida al día siguiente, así que N operaciones al día requieren partir el capital en N tramos (p. ej. 4 × 250 USD).
+Como la comisión es 0, partir el capital **no encarece** la operación en pb: el escenario sigue viable en costos.
+
 ## 9. Pendientes que necesitan a Kike (no los puede resolver el agente)
 
 | # | Pendiente | Por qué importa |
