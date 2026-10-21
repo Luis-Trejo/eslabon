@@ -35,7 +35,10 @@ SESION_MIN = 390  # 09:30-16:00 ET
 
 # Escenarios de capital y broker. Comisiones: investigacion/01 (IBKR Tiered mín. 0.35 USD/orden;
 # Alpaca 0). Tarifa SEC sobre ventas: parámetro (se confirma la tasa 2026 en investigacion/09).
-SEC_FEE = 0.0000278  # fracción del valor vendido (supuesto; ver investigacion/09)
+SEC_FEE = 20.60 / 1_000_000  # Section 31, vigente desde el 4-abr-2026 (investigacion/09); TAF = 0 en 2026
+# Spread mediano de 30 días publicado por el emisor, expresado en ticks de 0.01 USD (investigacion/09 §3.1,
+# datos al 20-oct-2026). QQQ, AAPL y NVDA: 1 tick [NO VERIFICADO]. Se convierte a fracción con el último precio.
+SPREAD_TICKS = {"EWY": 2.5}  # el resto: 1 tick
 ESCENARIOS = {
     "Alpaca, 1,000 USD": dict(comision=0.0, posicion=1000.0),
     "IBKR Tiered, 1,000 USD": dict(comision=0.35, posicion=1000.0),
@@ -123,17 +126,19 @@ def main() -> int:
         if m1.empty or d1.empty:
             print(f"{t}: sin datos", file=sys.stderr)
             continue
-        spread = spread_abdi_ranaldo(m1)
+        spread_ar = spread_abdi_ranaldo(m1)
+        spread = SPREAD_TICKS.get(t, 1.0) * 0.01 / float(m1["Close"].iloc[-1])
+        comunes = dict(ticker=t, spread=spread, spread_ar=spread_ar)
         for etiqueta, n in HORIZONTES_INTRA:
             mov = movimientos_intradia(m1, n)
-            filas.append(dict(ticker=t, horizonte=etiqueta, n_obs=len(mov), mediana_abs=mov.median(),
-                              media_abs=mov.mean(), ops_por_anio=252 * SESION_MIN / n, spread=spread))
+            filas.append(dict(comunes, horizonte=etiqueta, n_obs=len(mov), mediana_abs=mov.median(),
+                              media_abs=mov.mean(), ops_por_anio=252 * SESION_MIN / n))
         for etiqueta, n in HORIZONTES_DIA:
             mov = movimientos_diarios(d1, n)
-            filas.append(dict(ticker=t, horizonte=etiqueta, n_obs=len(mov), mediana_abs=mov.median(),
-                              media_abs=mov.mean(), ops_por_anio=252 / n, spread=spread))
+            filas.append(dict(comunes, horizonte=etiqueta, n_obs=len(mov), mediana_abs=mov.median(),
+                              media_abs=mov.mean(), ops_por_anio=252 / n))
         print(f"{t}: ok (1m: {len(m1)} barras, {m1.index.min():%Y-%m-%d} a {m1.index.max():%Y-%m-%d}; "
-              f"1d: {len(d1)} barras; spread ~{spread * 1e4:.2f} pb)")
+              f"1d: {len(d1)} barras; spread emisor {spread * 1e4:.2f} pb, Abdi-Ranaldo {spread_ar * 1e4:.2f} pb)")
 
     res = pd.DataFrame(filas)
     res.to_parquet(DATOS / "resultados.parquet")
@@ -146,7 +151,13 @@ def main() -> int:
         "",
         f"Generado: {dt.datetime.now():%Y-%m-%d %H:%M} · Fuente: Yahoo vía yfinance (NO oficial; exploración).",
         "Ventana 1 min: últimos ~28 días de sesión regular. Diario: 10 años ajustados.",
-        f"Spread: estimado de Abdi-Ranaldo sobre barras de 1 min (ver nota). Tarifa SEC supuesta: {SEC_FEE:.7f}.",
+        "Spread: mediana de 30 días publicada por el emisor (1 tick; EWY 2.5 ticks). Tarifa SEC "
+        f"{SEC_FEE * 1e6:.2f} USD por millón vendido; FINRA TAF 0 en 2026. Sin deslizamiento extra: "
+        "es el mejor caso para órdenes chicas en ETFs líquidos.",
+        "",
+        "**Cómo leer:** `acierto mínimo` = porcentaje de operaciones que tendrías que atinar (dirección) solo "
+        "para no perder, si cada ganancia y cada pérdida mide lo que se mueve en promedio el instrumento en ese "
+        "horizonte. Es un piso de costos, no una predicción de que se pueda lograr.",
         "",
     ]
     orden = [h for h, _ in HORIZONTES_INTRA + HORIZONTES_DIA]
@@ -166,12 +177,24 @@ def main() -> int:
         lineas.append("")
 
     lineas += ["## Movimiento medio |retorno| por horizonte (pb = 0.01 %)", ""]
-    lineas.append("| Ticker | spread est. | " + " | ".join(orden) + " |")
-    lineas.append("|---|---|" + "---|" * len(orden))
+    lineas.append("| Ticker | spread emisor | spread Abdi-Ranaldo | " + " | ".join(orden) + " |")
+    lineas.append("|---|---|---|" + "---|" * len(orden))
     for t, g in res.groupby("ticker", sort=False):
         v = dict(zip(g["horizonte"], g["media_abs"]))
-        lineas.append(f"| {t} | {g['spread'].iloc[0] * 1e4:.2f} | "
+        lineas.append(f"| {t} | {g['spread'].iloc[0] * 1e4:.2f} | {g['spread_ar'].iloc[0] * 1e4:.2f} | "
                       + " | ".join(f"{v[h] * 1e4:.1f}" for h in orden) + " |")
+    lineas += ["", "Abdi-Ranaldo (2017) estimado sobre barras de 1 min sale 2-4× arriba del spread publicado: "
+               "sirve como escenario pesimista (incluye algo de ruido de microestructura).", ""]
+
+    # Costo anual si se rota todo el capital en cada intervalo (techo de costos de operar "sin parar").
+    lineas += ["## Costo anual de rotar todo el capital en cada intervalo (SPY, QQQ, EWY)", "",
+               "| Ticker | Escenario | " + " | ".join(orden) + " |", "|---|---|" + "---|" * len(orden)]
+    for t in ("SPY", "QQQ", "EWY"):
+        g = res[res["ticker"] == t]
+        for nombre, esc in ESCENARIOS.items():
+            celdas = {r["horizonte"]: costo_redondo(r["spread"], esc["comision"], esc["posicion"])
+                      * r["ops_por_anio"] for _, r in g.iterrows()}
+            lineas.append(f"| {t} | {nombre} | " + " | ".join(f"{celdas[h] * 100:,.0f} %" for h in orden) + " |")
     lineas.append("")
     SALIDA.write_text("\n".join(lineas), encoding="utf-8")
     print(f"Escrito {SALIDA}")

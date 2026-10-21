@@ -12,6 +12,7 @@ Sin cuentas reales, sin código de ejecución.
 |---|---|
 | [docs/VISION.md](docs/VISION.md) | Qué buscamos, qué no, reglas duras |
 | [docs/INVESTIGACION-MERCADOS.md](docs/INVESTIGACION-MERCADOS.md) | Brokers, mercados, datos, estado del arte, impuestos (con fuentes y fechas) |
+| [docs/FUENTES-Y-HORIZONTES.md](docs/FUENTES-Y-HORIZONTES.md) | Evidencia verificada de fuentes, lecciones de quienes lo intentaron, margen por horizonte |
 | [docs/CONOCIMIENTO.md](docs/CONOCIMIENTO.md) | Scraper y base de conocimiento: fuentes, costo, términos, valor esperado, prioridad |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Lakehouse, backtesting, riesgo, paper trading, monitoreo |
 | [docs/investigacion/](docs/investigacion/) | Notas crudas de la fase 0 con todas las fuentes numeradas |

@@ -14,8 +14,14 @@
   validación honesta, gestor de riesgo, candado de dinero real, observabilidad/HUD, libro fiscal.
 - 2026-10-21 · `docs/PLAN.md`: fases 0-5 con criterios de salida medibles.
 
+- 2026-10-21 · Ronda 2 tras las preguntas de Kike: `docs/FUENTES-Y-HORIZONTES.md` (evidencia verificada de fuentes,
+  lecciones de Quantopian/AIEQ/Numerai y arquitecturas de referencia, margen por horizonte con datos reales). Notas
+  `investigacion/08` y `09`; estudio reproducible en `research/horizontes/` (`.venv` local, datos fuera de git).
+  Corregidas en `CONOCIMIENTO.md` las cifras que venían de memoria.
+
 ## In progress
-- Esperando revisión de Kike de la fase 0 (último criterio de salida de la fase 0).
+- Revisión de Kike de la fase 0 + ronda 2. Siguiente plática: **arquitectura y flujos** (local vs nube, cifrado,
+  medallion o no, capa rápida para intradía acotado).
 
 ## Next
 - Fase 1, paso 1: repo base (`pyproject.toml`, `.venv`, ruff, pytest, pre-commit con detect-secrets, `config.py`).

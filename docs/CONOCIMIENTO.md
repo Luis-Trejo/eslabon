@@ -52,8 +52,8 @@ piloto con tope de gasto, o cuando se abra el mercado · **✘** = no se usa.
 | Fuente | Mercado | Costo/mes | Términos | Valor esperado (evidencia) | Prioridad |
 |---|---|---|---|---|---|
 | **SEC EDGAR** (`data.sec.gov`: submissions, companyfacts XBRL; bulk nocturno) | EE.UU. | 0 | Sin API key; **máx. 10 req/s y User-Agent con nombre y correo** [E] | Base de casi toda la evidencia de filings. Sello temporal confiable: `acceptanceDateTime` [E] | **P0** |
-| **Form 4** (insiders) vía EDGAR | EE.UU. | 0 | Igual que EDGAR. Se aceptan hasta las 22:00 ET [E] | Compras "oportunistas": ~0.8 %/mes long-short, 1-6 meses, baja rotación (Cohen-Malloy-Pomorski 2012) [NV cifra exacta] | **P0** |
-| **10-K / 10-Q** (texto) vía EDGAR | EE.UU. | 0 | Igual | "Lazy Prices": quien cambia mucho su texto rinde menos, efecto de meses (Cohen-Malloy-Nguyen 2020) [NV cifra; vigilar decaimiento post-2020] | **P0** (ingesta) / P1 (señal) |
+| **Form 4** (insiders) vía EDGAR | EE.UU. | 0 | Igual que EDGAR. Se aceptan hasta las 22:00 ET [E] | Compras "oportunistas": 82 pb/mes value-weighted, 1986-2007 (Cohen-Malloy-Pomorski 2012) [E abstract]; **sin réplica posterior a 2007** → medirla nosotros | **P0** |
+| **10-K / 10-Q** (texto) vía EDGAR | EE.UU. | 0 | Igual | "Lazy Prices": quien cambia mucho su texto rinde menos, efecto de meses; "hasta" 188 pb/mes (máximo entre especificaciones), 1995-2014 (Cohen-Malloy-Nguyen 2020) [E abstract]; sin réplica post-publicación, probablemente decayó | **P0** (ingesta) / P1 (señal) |
 | **8-K** (eventos materiales; ítem 2.02 = resultados) | EE.UU. | 0 | Igual | Eventos estructurados (resultados, cambio de CEO, M&A): por probar. Es el calendario de resultados *ex post* más limpio | **P0** |
 | **OpenFIGI** | Global | 0 | Con key gratis: 250 req/min [E] | Infraestructura: resolución ticker ↔ FIGI | **P0** |
 | **OpenDART** | Corea | 0 | API key gratis; límite diario **[NV]** (~20,000/día; bloqueo si > 100 req/min) | Análogo a EDGAR; en coreano. Sin evidencia específica revisada | P1 (P0 al abrir Corea) |
@@ -89,7 +89,7 @@ piloto con tope de gasto, o cuando se abra el mercado · **✘** = no se usa.
 |---|---|---|---|---|
 | **X API** | **Pago por uso desde inicios de 2026: 0.005 USD por post leído**, sin mínimo, tope de 3 M posts/mes [E]. Basic (200) y Pro (5,000) solo para suscriptores viejos [NV, terceros] | Prohíbe el scraping | **Débil.** Bollen 2011 no replicó; el desacuerdo en StockTwits predice volumen, no dirección | P2: piloto con **tope de 20 USD/mes** (~4,000 posts) sobre ~50 tickers, solo si las P0/P1 ya están probadas |
 | Raspadores de X de terceros (twitterapi.io, Apify, etc.) | Centavos [NV] | **Violan los términos de X**; inestables | — | **✘** |
-| **Reddit Data API** | 0 para uso no comercial, **con solicitud y aprobación** desde fines de 2025 [NV] | ~100 QPM [NV]; no comercial | La atención extrema (WSB, Robinhood) predice **reversión** (~-5 % en 20 días para los más comprados) [NV cifra]. Útil como **filtro de "no comprar"** | P1 (barato; pedir acceso) |
+| **Reddit Data API** | 0 para uso no comercial, **con solicitud y aprobación** desde fines de 2025 [NV] | ~100 QPM [NV]; no comercial | La atención extrema (Robinhood) predice **reversión**: −4.7 % a 20 días para los más comprados (Barber et al. 2022) [E]. La señal de WSB **decayó** tras GameStop (Bradley et al. 2024) [E]. Útil solo como **filtro de "no comprar"** | P1 (barato; pedir acceso) |
 | StockTwits | ? | Registro de apps nuevas incierto (portal dio 403) [NV] | Volumen, no dirección | P2 si abre acceso |
 | **TikTok** | — | Research API solo para académicos de EE.UU./UE/UK/Canadá/Suiza; **México no es elegible** [E] | Ninguna | **✘** |
 | YouTube Data API | 0 (10,000 unidades/día) [NV] | Términos de Google | Ninguna seria | P2 |
@@ -198,4 +198,6 @@ idempotente (re-correr el mismo rango no duplica), falla claro si falta su varia
 3. Límite diario real de OpenDART (se confirma al registrar la key, cuando toque Corea).
 4. StockTwits: si acepta apps nuevas.
 5. Estado de LanceDB y de la persistencia HNSW en DuckDB 2.0.
-6. Réplicas 2021-2026 de "Lazy Prices" y de insiders oportunistas; verificar las cifras de los papers contra los PDFs.
+6. ~~Verificar las cifras de los papers contra los PDFs~~: hecho el 2026-10-21 en
+   [`investigacion/09`](investigacion/09-evidencia-verificada-y-corto-plazo.md). No hay réplicas post-publicación de
+   "Lazy Prices" ni de insiders oportunistas: las medimos nosotros en fase 2.
