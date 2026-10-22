@@ -25,6 +25,14 @@
   `\radar-mercados\archivar-taiwan` a las 08:00 y 20:00 (CDMX). Corregido en `investigacion/10`: las listadas están
   en `_L`, no en `_P`.
 
+- 2026-10-22 · **Historia IR de 15 empresas de la cadena de IA** (backfill opción b): descarga educada desde los
+  sitios IR oficiales (robots + términos revisados por sitio, 1 petición/7 s, manifiesto con sha256) y CSV
+  consolidado `data/archivo/taiwan/ir/ingresos_mensuales_15.csv` (1,168 filas): TSMC 2006-04+, MediaTek 2008-01+,
+  Wistron 2007-01+, Hon Hai 2012-01+, GUC 2017-01+, Delta 2021-01+, Inventec 2022-01+, Accton 2023-06+, todas hasta
+  2026-09. Validado contra la OpenAPI (sep-2026, ago-2026, sep-2025): 24/24 coinciden. Manuales por Kike: UMC, ASE,
+  Alchip, Quanta, Wiwynn, Gigabyte, AVC. Scripts `ir_*.py` solo biblioteca estándar, con pruebas; detalle en
+  `scripts/archivar/README.md`.
+
 ## In progress
 - Revisión de Kike de la fase 0 + ronda 2. Siguiente plática: **arquitectura y flujos** (local vs nube, cifrado,
   medallion o no, capa rápida para intradía acotado).
@@ -48,5 +56,6 @@
   y solo vive en esta PC: decidir copia fuera de la PC; (2) backfill: no hay vía oficial permitida para scripts
   (OpenAPI solo trae el mes vigente; `mopsov` prohíbe robots y los términos de TWSE/TPEx prohíben descarga
   automatizada fuera de la OpenAPI). Opciones: pedir permiso a TWSE/TPEx, IR por empresa, agregador de terceros o
-  quedarse con historia desde 2026-10-21; (3) la tarea solo corre con sesión iniciada (StartWhenAvailable recupera
+  quedarse con historia desde 2026-10-21 (*avance 2026-10-22: IR hecho para 8 de 15; faltan 7 manuales y decidir
+  si usar 6-K de EDGAR para UMC/ASE, que pide un correo de contacto en el User-Agent*); (3) la tarea solo corre con sesión iniciada (StartWhenAvailable recupera
   corridas perdidas); (4) migrar a bronze y retirar el script cuando se decida la arquitectura.
