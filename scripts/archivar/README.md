@@ -274,3 +274,6 @@ archivo de cada empresa con un nombre nuevo; el nombre del Excel de TSMC cambia 
 3. Si quiere que la tarea corra **sin sesión iniciada** (requiere guardar su contraseña de Windows en el Programador
    de tareas; lo haría él a mano) o que **despierte la PC** para correr.
 4. Cuando se decida la arquitectura: migrar estos archivos a bronze y retirar este script y la tarea.
+   *Avance 2026-10-22: la versión nube (misma lógica, escritor inyectado) está en
+   `src/eslabon/conectores/taiwan/` y su infraestructura en `infra/lab/` (ver `infra/README.md`). Este script y la
+   tarea siguen activos hasta validar unos días la Lambda y migrar `data/archivo/taiwan/` a bronze.*
