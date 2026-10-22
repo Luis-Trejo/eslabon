@@ -1,0 +1,13 @@
+[project]
+name = "eslabon"
+version = "0.1.0"
+description = "Eslabón: datos y trading algorítmico (paper primero) sobre la cadena de la IA"
+requires-python = ">=3.12"
+dependencies = ["numpy", "pandas"]
+
+[project.optional-dependencies]
+pruebas = ["pytest", "hypothesis"]
+
+[tool.pytest.ini_options]
+# Con `python -I` no se agrega el directorio actual a sys.path; esto hace importable `eslabon`.
+pythonpath = ["src"]
