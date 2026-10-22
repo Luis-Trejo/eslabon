@@ -1,5 +1,7 @@
 # Revisión de fuentes y margen por horizonte
 
+> Actualizado 2026-10-22 por D-019 (advertencia de techo optimista en §5).
+>
 > Versión 1 · 2026-10-21 · Responde dos preguntas de Kike después de la fase 0:
 > 1. ¿Las fuentes (y las llaves gratuitas) aportan evidencia? ¿Hay arquitecturas de referencia, estudios o papers de
 >    quienes ya lo intentaron?
@@ -91,6 +93,19 @@ ventaja.**
   **cuenta margin sin apalancar** quita ese límite.
 
 ## 5. Margen por horizonte (estudio propio, datos reales)
+
+> **Advertencia (D-019): este estudio es un techo optimista, no una estimación central.**
+> ([`REVISION-INDEPENDIENTE.md`](REVISION-INDEPENDIENTE.md), hallazgos 11 y 12.)
+> - Las filas intradía salen de **28 días de un régimen tranquilo** (sept-oct 2026; σ intradía de SPY ≈ 0.44 %/día,
+>   ≈ 7 % anual), mientras que las diarias usan 10 años: las dos mitades de la tabla no son comparables.
+> - Usa el **spread del emisor**, no el de **Abdi-Ranaldo** que el propio script estima 2-4× mayor.
+> - **Sin deslizamiento**, sin gaps en stops ni fills de subasta, y sin la diferencia **IEX vs SIP** (el tiempo real
+>   gratis de Alpaca es IEX, ≈ 2-3 % del volumen).
+> - Supone capturar el 100 % del movimiento medio (la media, con cola gorda, no la mediana).
+>
+> Con spread Abdi-Ranaldo y captura del 50 %, "15 min-1 h factible" se vuelve más bien "1 h-1 día factible". Las
+> conclusiones intradía quedan etiquetadas como **"régimen de baja volatilidad, mejor caso"** hasta rehacer el estudio
+> con minuto de Alpaca 2016-2026 por régimen (terciles de VIX), que es parte del kill-test de B (`FUNCIONAL.md` §7).
 
 **Qué medí** (`research/horizontes/medir.py`):
 - 16 instrumentos.

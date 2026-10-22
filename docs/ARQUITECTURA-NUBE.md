@@ -1,5 +1,7 @@
 # Arquitectura en nube — análisis y opciones
 
+> Actualizado 2026-10-22 por D-019 (§7.1 gestor de riesgo con tope por tema e interruptor de burbuja; §14.4).
+>
 > Versión 1 (borrador para decisión de Kike) · 2026-10-22 · Reemplaza el enfoque "local primero" de
 > [`ARQUITECTURA.md`](ARQUITECTURA.md). De aquel se conservan los principios: point-in-time, inmutabilidad, paridad
 > backtest↔vivo, riesgo antes que modelo y candado de dinero real. Cambia **dónde** corre todo.
@@ -214,6 +216,31 @@ mismo contenedor y los datos en S3/Iceberg, para migrar a la opción 1 sin reesc
   con instrucciones en la página de un ETF).
 - El agente de desarrollo trabaja con permisos de solo lectura sobre producción, salvo despliegues por pipeline.
 
+### 7.1 Gestor de riesgo: topes de concentración (D-019)
+
+Todo el programa apuesta a un solo tema (la cadena de la IA) y un día tipo DeepSeek (27-ene-2025) pega a casi todas
+las capas a la vez; topar solo por posición no protege de eso (revisión independiente, hallazgo 10). El gestor de
+riesgo (F8) es una librería determinista dentro del contenedor común: corre igual en backtest, en la Lambda de A y en
+el proceso de Fargate de B, y su estado vivo (exposiciones, interruptores, kill switch) está en DynamoDB.
+
+| Tope | Regla (todos son **parámetros** versionados en git; valores iniciales) | Qué hace si se rompe |
+|---|---|---|
+| Por posición | ≤ 20 % del capital en un ETF; ≤ 5 % en una acción individual | Recorta la orden |
+| **Por tema** | ≤ **60 %** del capital en el tema "cadena IA" (núcleo L01-L13 + ETFs temáticos/de semis); el resto en SPY/efectivo/otros temas (esquema núcleo-satélite) | Recorta proporcionalmente las órdenes que aumentan el tema |
+| **Por capa** | ≤ 25 % del capital en una sola capa (p. ej. L02 diseño, L09 energía) | Recorta las órdenes de esa capa |
+| **Por correlación** | Correlación realizada a 60 días del portafolio vs SMH ≤ 0.85, y ninguna pareja de posiciones con correlación > 0.9 sumando > 30 % del capital | Rechaza la orden que empeora la métrica |
+| **Interruptor de burbuja (H-IA5)** | Activo **desde el día 1**: si semis/SMH acumulan > 100 % en 2 años (bruto y neto de mercado; señales de GSY: aceleración, volatilidad, emisión), el tope por tema baja (p. ej. de 60 % a 30 %) | Baja el tope por tema y lo registra en `risk_events`; se apaga solo cuando la señal se apaga |
+| Pérdida diaria / drawdown / pérdida total | 2 % diario; 10 % pausa y revisión; 15 % fin del experimento real (PLAN fase 4) | Kill switch |
+| Datos frescos y horario | Sin barra fresca o fuera de horario, no hay orden; B: orden de cierre a las 15:45 ET | Rechaza / cierra |
+
+Notas:
+- El interruptor H-IA5 arranca con los umbrales de la literatura (Greenwood-Shleifer-You 2019) **mientras su
+  validación histórica corre** (`FUNCIONAL.md` §6.4). Si H-IA5 muere en la validación, se quita por decisión de Kike,
+  no en silencio.
+- La pertenencia de cada instrumento a tema y capa sale del catálogo (F3) con fecha de vigencia, igual que las aristas.
+- Pruebas de propiedades: ≥ 10,000 secuencias aleatorias sin violar ningún tope (PLAN fase 2), incluidos escenarios
+  de choque simultáneo en todas las capas.
+
 ## 8. Cómo escala
 
 | Si crece… | Se hace… | Sin rediseño |
@@ -329,5 +356,7 @@ broker es un adaptador intercambiable. **El mercado y el broker se deciden al fi
 3. **Verificar:** que la KB autogestionada de Bedrock no cobre el `Retrieve`; el precio de Haiku 5.5 en Bedrock
    (aparece 10× más barato que Haiku 4.5: confirmar en consola); el costo de Cognito o la alternativa de acceso al
    dashboard; Fargate Spot.
-4. Aplicar después los cambios de método de la revisión independiente (tesis falsable, presupuesto de hipótesis, universo
-   point-in-time mecánico, tope por tema): no dependen de la nube, pero sí de que Kike los apruebe.
+4. ~~Aplicar después los cambios de método de la revisión independiente~~ **Aplicados por D-019 (2026-10-22, Kike puede
+   revertir):** tesis refutables y anillos (`FUNCIONAL.md` §6.3-§6.5), presupuesto de familias y criterios
+   (`PLAN.md`), tope por tema e interruptor de burbuja (§7.1). Pieza de datos que agregan: **archivador diario de
+   holdings de ETFs** (mismo patrón que Taiwán, etapa 1) para el universo point-in-time mecánico.
