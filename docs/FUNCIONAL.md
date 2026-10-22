@@ -67,6 +67,14 @@ Doce capacidades. Las dos primeras columnas dicen qué es; las de A y B, qué ne
 | F11 | **Libro fiscal** | Cada operación con tipo de cambio, régimen SIC, comisiones | Sí | Sí (muchas más filas) |
 | F12 | **Tablero / HUD** | Estado, resultados, riesgo, para Kike y para JARVIS | Sí | Sí, con vista de la sesión en curso |
 
+**Capacidades agregadas por Kike (2026-10-22):**
+
+| # | Capacidad | Qué hace | Reglas |
+|---|---|---|---|
+| F13 | **Aula (tutor visual)** | Dentro del centro de mando, vistas tipo trading **de solo lectura** con un LLM que explica lo que se ve: por qué se movió algo, qué es un libro de órdenes, qué significa una señal, qué hizo el gestor de riesgo. Kike aprende viendo; el sistema aprende de lo que Kike observa | Sin botón de operar. El tutor solo usa datos del sistema y cita de dónde sale cada número; si no hay dato, lo dice. Educativo, no asesoría |
+| F14 | **Bitácora de Kike** | Kike anota lo que observa ("los de enfriamiento reaccionan un día después que NVDA"). Cada nota queda con fecha y se vuelve **candidata a hipótesis** | Entra por la misma puerta que todo lo demás: pre-registro y validación. La intuición humana y la del modelo se tratan igual |
+| F15 | **Consejo de revisión** | Revisiones periódicas del proceso completo por modelos distintos (hoy Opus 5.5 y Fable; después otros, incluidos de otros proveedores), cada uno con el mismo paquete: docs, resultados, registro de intentos | Cada revisor trabaja **a ciegas** de las conclusiones de los demás; los hallazgos se triagean y se registran como decisiones. Una revisión **no sustituye** la evidencia fuera de muestra. Mandar el repo a otro proveedor requiere OK de Kike y nunca incluye secretos ni datos con licencia de no redistribuir |
+
 **Lo que comparten:** F3, F4, F5, F6, F8, F11 y F12 son **los mismos** para A y B. La diferencia está en F1, F7, F9
 y F10 (el reloj y la velocidad). Por eso se construyen juntos: el segundo escenario cuesta mucho menos que el primero.
 
