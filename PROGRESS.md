@@ -64,9 +64,9 @@ locales de Taiwán y activar la etiqueta de costos `proyecto`.
 - **Fechas:** lo marcado "2026-10-22" en DECISIONES, PROGRESS y documentos de esta noche ocurrió la **noche del
   2026-10-21 en CDMX** (ya 2026-10-22 en UTC). Desde aquí: fechas en hora de CDMX salvo que diga UTC.
 
-- **2026-10-22 noche: `git push` y `terraform apply` piden aprobación manual** en el modo de permisos actual. Los
-  commits de la noche quedan **locales** en `main`: al despertar, Kike (o la sesión) corre `git push origin main` y
-  `git push github main` (en una terminal sin la variable `GITHUB_TOKEN`), y revisa/aprueba el apply de la etapa 0.
+- 2026-10-22: Kike aprobó commit y push; CodeCommit y GitHub quedaron en `286262b` (incluye el front). `git commit`,
+  `git push` y `terraform apply` siguen pidiendo aprobación manual (ver CLAUDE.md §2). El apply de la etapa 0 sigue
+  pendiente (P-12).
 - Holdings de ETFs: BlackRock y SSGA permiten bajar para uso personal pero prohíben robots; archivarlos a diario es
   zona gris → **decisión de Kike** (o pedirles permiso). Global X permite ~4 meses por URL con fecha. N-PORT de la SEC
   (2019q4+) es la vía limpia para membresía histórica, pero depende de P-08 (correo para la SEC).

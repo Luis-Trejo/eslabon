@@ -20,9 +20,11 @@ leer `NORTE.md` y `PROGRESS.md`.
 
 1. Actualiza `PROGRESS.md`: **Estado actual** (máx. 15 líneas), **Próximo paso** (uno, concreto), Done con fecha.
 2. Si Kike decidió algo: agrégalo a `docs/DECISIONES.md` (nunca borres decisiones; reemplázalas).
-3. Commit chico en español; `git push origin main` (CodeCommit `eslabon`, cuenta 881953411486; el helper de
-   credenciales usa el perfil `default`) y `git push github main` (espejo privado `Luis-Trejo/eslabon`; si `gh`/git
-   falla con el token de la variable `GITHUB_TOKEN`, límpiala en esa terminal para usar la sesión del llavero).
+3. Commit chico en español; `git push origin main` (CodeCommit `eslabon`, cuenta 881953411486; en `.git/config`
+   la sección de CodeCommit tiene `helper =` vacío antes del helper de AWS para que el `manager` global de Windows no
+   reutilice credenciales caducadas → si da 403, revisa eso) y, desde Bash,
+   `env -u GITHUB_TOKEN -u GH_TOKEN git -C /c/Dev/radar-mercados push github main` (espejo privado; el token de la
+   variable `GITHUB_TOKEN` no tiene permiso de escritura en este repo). `git commit` y `git push` piden aprobación de Kike.
 4. Si algo quedó a medias, dilo explícitamente en `PROGRESS.md` (qué falta y cómo retomarlo).
 
 ## 3. Reglas duras (de `docs/NORTE.md`)
