@@ -1,0 +1,11 @@
+# Copia este archivo como terraform.tfvars (NO se versiona: *.tfvars está en .gitignore) y pon tu
+# correo. Alternativa sin archivo: terraform plan -var "correo_alertas=tu@correo".
+
+correo_alertas = "tu-correo@ejemplo.com"
+
+# Opcionales (estos son los valores por defecto):
+# presupuesto_mensual_usd = 50
+# umbral_freno_pct        = 120
+# retencion_bronze_dias   = 30
+# retencion_logs_dias     = 14
+# horario_taiwan          = "cron(0 8,20 * * ? *)"
