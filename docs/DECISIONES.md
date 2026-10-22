@@ -1,0 +1,41 @@
+# Registro de decisiones — Eslabón
+
+> Una línea por decisión, la más reciente arriba. Formato: `D-NNN · fecha · quién · decisión · por qué · documento`.
+> Las **propuestas** (aún sin OK de Kike) van en la sección de abajo; cuando Kike decide, se mueven arriba con su
+> número. Nunca se borra una decisión: si cambia, se agrega otra que la reemplaza y se marca "reemplazada por D-xxx".
+
+## Decisiones
+
+| # | Fecha | Quién | Decisión | Por qué | Dónde |
+|---|---|---|---|---|---|
+| D-018 | 2026-10-22 | Kike | Trabajo autónomo nocturno: el agente avanza sin pedir permisos dentro de las reglas duras (nada de dinero ni órdenes reales) | Kike duerme 7 h y quiere aprovechar los tokens | — |
+| D-017 | 2026-10-22 | Kike | **CodeCommit `eslabon` es el remoto principal (`origin`)**; GitHub queda como espejo (`github`). Sin pipelines por ahora | Nativo para pipelines futuros; pipelines hoy serían lentos | CLAUDE.md §2 |
+| D-016 | 2026-10-22 | Kike | Repo privado en GitHub `Luis-Trejo/eslabon` como respaldo del estado (reemplazado como principal por D-017) | Que el estado sobreviva a la PC y a las sesiones | — |
+| D-015 | 2026-10-22 | Kike | El front (centro de mando) corre **local** en la PC de Kike; los endpoints y datos viven en AWS | Rapidez de uso; costo | ARQUITECTURA-NUBE §12 |
+| D-014 | 2026-10-22 | Kike | Capacidades F13 aula/tutor (solo lectura), F14 bitácora de Kike, F15 consejo de revisión con varios modelos | Que Kike aprenda y su intuición entre por la misma puerta; revisiones independientes periódicas | FUNCIONAL §3 |
+| D-013 | 2026-10-22 | Kike | Nombre del proyecto: **Eslabón** (`proyecto=eslabon`); desplegar en la cuenta AWS 881953411486 (perfil `default`), con presupuesto por etiqueta y frenos acotados a roles de Eslabón | Cuenta compartida con otros proyectos de Kike | ARQUITECTURA-NUBE §6-7 |
+| D-012 | 2026-10-22 | Kike | **Arquitectura opción 1: AWS serverless** (S3 bronze + Iceberg/S3 Tables a validar, Lambda, Step Functions, DynamoDB, Fargate en horario, S3 Vectors), más capa ML, centro de mando y adaptadores de brokers | Costo ~7-32 USD/mes, escala sin rediseño, Kike domina AWS | ARQUITECTURA-NUBE |
+| D-011 | 2026-10-22 | Kike | Ir a la nube (no local) | Disco C 98 % lleno, RAM justa | ARQUITECTURA-NUBE §1 |
+| D-010 | 2026-10-22 | Kike | Revisión independiente con Fable (red team) | Reducir sesgo de confirmación | REVISION-INDEPENDIENTE |
+| D-009 | 2026-10-22 | Kike | Recuperar historia IR de 15 empresas de Taiwán (8 recuperadas; 7 manuales) | La OpenAPI solo da el mes vigente | scripts/archivar/README |
+| D-008 | 2026-10-21 | Kike | Archivador diario provisional de ingresos mensuales de Taiwán | Cada día sin guardar se pierde | scripts/archivar |
+| D-007 | 2026-10-21 | Kike | Foco: ecosistema de la IA por capas (14 capas, universo v0 de 184), no solo semis | Donde se cree que hay más movimiento y menos cobertura | investigacion/12, universo-ia-v0.csv |
+| D-006 | 2026-10-21 | Kike | Tesis H-IA (cadena de la IA) como hipótesis hija de H-REG | Visión de Kike sobre la "burbuja de la IA" | FUNCIONAL §6.4 |
+| D-005 | 2026-10-21 | Kike | Diseño funcional: una sola rueda semanal; rebanadas verticales | Orden para iterar ágil | FUNCIONAL |
+| D-004 | 2026-10-21 | Kike | Dos escenarios en paralelo: A diario/días-semanas y B intradía | Validar la intuición de corto plazo sin apostarle todo | PLAN, FUENTES-Y-HORIZONTES |
+| D-003 | 2026-10-21 | Kike | Capa de conocimiento: cada fuente se gana su lugar fuera de muestra | Costo contra señal | CONOCIMIENTO |
+| D-002 | 2026-10-21 | Agente (fase 0) | Broker primario IBKR; Alpaca para paper y posible dinero chico (México por confirmar) | Única evidencia oficial de aceptar MX: IBKR | INVESTIGACION-MERCADOS |
+| D-001 | 2026-10-21 | Kike | Reglas duras y `docs/` como fuente de verdad | Brief | NORTE, VISION |
+
+## Propuestas pendientes de OK de Kike
+
+| # | Propuesta | De dónde | Estado |
+|---|---|---|---|
+| P-01 | Reescribir H-REG/H-IA como predicciones refutables; recencia como hiperparámetro pre-registrado | REVISION-INDEPENDIENTE #1-2 | Pendiente |
+| P-02 | Universo point-in-time mecánico (membresía histórica de ETFs) y archivar holdings de ETFs desde ya | REVISION-INDEPENDIENTE #3 | Pendiente |
+| P-03 | Presupuesto de ≤ 10-12 familias de hipótesis/año; DSR como filtro y paper como veredicto; holdout por familia | REVISION-INDEPENDIENTE #5-6 | Pendiente |
+| P-04 | Tope de exposición por tema en el gestor de riesgo + interruptor de burbuja (H-IA5) desde el día 1 | REVISION-INDEPENDIENTE #8 | Pendiente |
+| P-05 | Kill-test de B en backtest (2 semanas) antes de construir la capa en vivo; B solo con SPY/QQQ enteros y orden de cierre a las 15:45 | REVISION-INDEPENDIENTE #9-10 | Pendiente |
+| P-06 | Esquema de anillos: núcleo (opera), periferia lateral (observa: espacio, robótica, privadas como OpenAI/Anthropic; SPCX), contexto | Conversación 2026-10-21 | Pendiente |
+| P-07 | Delta (Taiwán): no repetir descargas automáticas del subdominio sin robots; conservar o borrar lo bajado | scripts/archivar/README | Pendiente |
+| P-08 | Correo de contacto para el User-Agent de SEC EDGAR | CONOCIMIENTO | Pendiente |
