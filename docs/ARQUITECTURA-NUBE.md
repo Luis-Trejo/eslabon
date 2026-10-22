@@ -238,7 +238,91 @@ mismo contenedor y los datos en S3/Iceberg, para migrar a la opción 1 sin reesc
 | ADR-07 | Terraform + GitHub Actions con OIDC | Consola a mano, CDK | Reproducible y auditable [pendiente confirmar con Kike] |
 | ADR-08 | Cuenta aislada con Budgets y acción de freno | Cuenta existente | Tope duro sin riesgo para otros proyectos |
 
-## 10. Pendientes antes de construir
+## 10. Decisión de Kike (2026-10-22)
+
+**Aprobada la opción 1 (AWS serverless) como arquitectura del modelo de datos**, con tres piezas que se agregan
+(§11-§13): capa de machine learning, centro de mando y capa de integración con brokers. Los 4 supuestos del encabezado
+siguen pendientes de confirmar.
+
+## 11. Capa de machine learning (números determinísticos)
+
+Los modelos llegan **después** de que la rueda funcione con reglas simples (evidencia: el ML no gana en large caps
+neto de costos; ver `investigacion/04`). La arquitectura los deja listos sin costo fijo:
+
+```
+gold.features (Iceberg, con available_at)  ──►  entrenamiento (contenedor en Fargate Spot / EC2 Spot; GPU Spot o
+        ▲                                        RunPod solo si el modelo lo pide)
+        │                                               │
+   misma definición de feature                          ▼
+   en backtest, paper y vivo            registro de modelos: artefacto en S3 + ficha en DynamoDB
+        │                               (datos = snapshot Iceberg, código = commit, métricas, N de intentos)
+        │                                               │
+        └──────────── inferencia: Lambda batch (A) o dentro del proceso de Fargate (B) ◄─┘
+```
+
+- **Modelos esperados:** LightGBM/XGBoost, lineales regularizados, y como baseline modelos fundacionales de series de
+  tiempo (solo si ganan a la caminata aleatoria). Todos en CPU salvo excepción.
+- **Determinístico y reproducible:** semilla fija, snapshot de datos fijo y contenedor fijo → mismo número cada vez.
+  Cada entrenamiento cuenta como intento (Deflated Sharpe).
+- **Sin SageMaker** al inicio: sus endpoints y su MLflow administrado tienen costo fijo; un contenedor en Fargate Spot
+  hace lo mismo por centavos. Se reconsidera si el volumen lo justifica.
+- **Feature store:** las tablas `gold.features` en Iceberg (point-in-time, time travel). No se agrega Feast ni otro
+  servicio mientras sea un solo usuario.
+
+## 12. Centro de mando (front)
+
+Una aplicación web propia, tipo terminal de trading, que funciona en el celular y en la PC, y que después se integra
+al HUD de JARVIS.
+
+| Panel | Qué muestra | De dónde lee | Frescura |
+|---|---|---|---|
+| **Mercado** | Universo por capa (núcleo, periferia, contexto), precio y variación del día, gráficas | DynamoDB (día en curso) + gold (histórico) | 5-15 s en sesión |
+| **Grafo de la cadena** | Empresas y relaciones; dónde "pegó" una noticia hoy | `kn_*` + aristas | Minutos |
+| **Señales y decisiones** | Qué decidió cada hipótesis, por qué, y qué rechazó el gestor de riesgo | DynamoDB + bitácora | Segundos |
+| **Posiciones y resultado** | Paper (y real en fase 4), PnL del día y acumulado vs SPY | Broker vía adaptador + DynamoDB | Segundos |
+| **Riesgo** | Exposición por tema, pérdida del día, estado del **kill switch** | DynamoDB | Segundos |
+| **Laboratorio** | Hipótesis activas, veredictos, N de intentos, curvas de backtest vs paper | Registro de experimentos | Al terminar cada corrida |
+| **Datos y operación** | Salud de cada pipeline, última ingesta, calidad, **gasto del mes vs tope** | Step Functions, `ops`, Cost Explorer | Minutos |
+| **Conocimiento** | Buscador: "¿qué se sabía de X el día T?" | S3 Vectors + `kn_*` | Bajo demanda |
+
+**Acciones** (con confirmación y bitácora): activar o desactivar el kill switch, pausar una hipótesis, lanzar un
+backtest. **No** hay botón de dinero real: ese candado vive fuera del front (§7).
+
+**Cómo se construye barato:**
+- Front estático (React o similar) en **S3 + CloudFront**; gráficas con una librería abierta de velas (p. ej.
+  TradingView Lightweight Charts, licencia Apache 2.0).
+- API: **API Gateway HTTP** + Lambda; para el panel en vivo, **API Gateway WebSocket** (empuja cambios de DynamoDB
+  Streams) o polling cada 5-15 s si sale más simple.
+- Acceso: **Cognito** con MFA, solo el usuario de Kike [costo NV, se verifica al construir].
+- `estado.json` / endpoint de solo lectura para el HUD de JARVIS.
+- Costo estimado: **< 3 USD/mes** con un usuario (CloudFront plan gratis, API y WebSocket por mensaje) [Est].
+
+## 13. Captura intradía y brokers
+
+### 13.1 Captura de datos del día
+
+Un proceso en **Fargate de 9:15 a 16:15 ET** (el mismo del camino caliente) captura el día en curso:
+- Barras de 1 minuto (y últimas cotizaciones) del universo núcleo vía Alpaca.
+- **Límite del plan gratis:** el WebSocket de IEX acepta **30 símbolos**; el resto se completa por REST (200
+  llamadas/min). Si el núcleo crece mucho o hace falta el consolidado (SIP), se evalúa Algo Trader Plus (99 USD/mes)
+  **solo con evidencia de que paga**.
+- Escribe al estado vivo (DynamoDB, para el centro de mando) y cada N minutos vuelca a **bronze** en Parquet: el día
+  queda guardado como dato propio, aunque el proveedor lo cambie después.
+
+### 13.2 Capa de integración con brokers (puertos y adaptadores)
+
+El sistema habla con **una interfaz única** (`cuenta`, `posiciones`, `cotizar`, `enviar`, `cancelar`, `llenados`); cada
+broker es un adaptador intercambiable. **El mercado y el broker se deciden al final sin tocar el resto.**
+
+| Adaptador | Cómo corre en esta arquitectura | Estado |
+|---|---|---|
+| `SimBroker` | Librería; mismo modelo de costos que el laboratorio | Primero |
+| `AlpacaPaper` | REST/WebSocket desde Lambda (A) o Fargate (B); llaves paper en SSM | Fase 3 |
+| `IbkrPaper` | Requiere **IB Gateway** (Java) vivo + IBC para el reinicio diario y el 2FA semanal → contenedor en Fargate en horario o EC2 chica. Es la pieza menos serverless | Si Kike abre y fondea IBKR |
+| `*Live` | Módulo aparte, candado de tres llaves (§7), llaves fuera de la nube hasta la fase 4 | Fase 4 |
+| Corea / HK | Vía IBKR (mismo adaptador, otros contratos y calendarios) | Fase 5 |
+
+## 14. Pendientes antes de construir
 
 1. **Kike:** confirmar los 4 supuestos (tope, dashboard, Terraform, cuenta nueva) y elegir opción.
 2. **Spike S3 Tables:** escritura con pyiceberg/DuckDB, time travel, costo por objetos con nuestras particiones.
