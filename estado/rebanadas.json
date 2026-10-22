@@ -1,0 +1,455 @@
+{
+  "version": 1,
+  "creada": "2026-10-22",
+  "creada_por": "agente (sintesis MOTOR-DE-MEJORA, bajo D-018)",
+  "aprobada_por_kike": null,
+  "reglas": [
+    "El agente solo cambia 'pasa' (false -> true), 'evidencia' y 'actualizado'. Marcar 'pasa' exige pegar evidencia: comando + salida resumida + commit.",
+    "Agregar, quitar o redefinir elementos ('descripcion', 'verificacion', 'necesita_de_kike'): solo Kike; queda como decision D-NNN en docs/DECISIONES.md.",
+    "Si un elemento esta mal definido, el agente lo propone como P-NN; no lo edita.",
+    "Prefijos: RB = rebanada -1 (base: disco + respaldo), R0..R2 = rebanadas de FUNCIONAL.md seccion 7, M = motor de mejora / continuidad (docs/MOTOR-DE-MEJORA.md)."
+  ],
+  "fuentes": [
+    "docs/FUNCIONAL.md seccion 7 (rebanadas verticales, D-019)",
+    "docs/ARQUITECTURA-NUBE.md seccion 5 (etapas 0-2)",
+    "infra/README.md (etapa 0)",
+    "PROGRESS.md y docs/DECISIONES.md al 2026-10-22 (noche)",
+    "docs/MOTOR-DE-MEJORA.md seccion 5 y 8"
+  ],
+  "elementos": [
+    {
+      "id": "RB-01",
+      "rebanada": -1,
+      "descripcion": "Codigo de la etapa 0 en git: src/eslabon/ (archivador de Taiwan + escritores), infra/ (Terraform bootstrap + lab) y tests/ commiteados en main",
+      "verificacion": [
+        "git status --short no muestra src/, infra/ ni tests/ como sin seguimiento",
+        ".venv\\Scripts\\python.exe -I -m unittest discover -s tests termina en OK"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": "2026-10-22 22:xx: unittest 22 pruebas OK (0.010 s). Falta el commit: infra/, src/ y tests/ siguen sin seguimiento en git.",
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-02",
+      "rebanada": -1,
+      "descripcion": "Plan de Terraform de la etapa 0 generado y revisado por Kike: bootstrap (bucket de estado) y lab (presupuesto + freno acotado, bronze inmutable, Lambda de Taiwan, operador, SSM)",
+      "verificacion": [
+        "terraform -chdir=infra/bootstrap plan termina sin error (7 recursos)",
+        "terraform -chdir=infra/lab plan termina sin error; infra/lab/build/plan.txt dice 'Plan: 31 to add, 0 to change, 0 to destroy'",
+        "Kike escribio su OK del plan (mensaje citado en DECISIONES o PROGRESS)"
+      ],
+      "necesita_de_kike": "Revisar el plan y dar el OK para esa etapa (CLAUDE.md seccion 4)",
+      "pasa": false,
+      "evidencia": "2026-10-22: infra/lab/build/plan.txt generado ('Plan: 31 to add, 0 to change, 0 to destroy'). Falta la revision de Kike.",
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-03",
+      "rebanada": -1,
+      "descripcion": "terraform apply de bootstrap y lab ejecutado en la cuenta 881953411486 con el plan aprobado",
+      "verificacion": [
+        "aws sts get-caller-identity --profile default --query Account --output text devuelve 881953411486",
+        "aws s3api get-object-lock-configuration --bucket eslabon-bronze-881953411486 devuelve ObjectLockEnabled=Enabled",
+        "terraform -chdir=infra/lab plan despues del apply dice 'No changes'"
+      ],
+      "necesita_de_kike": "OK explicito para el apply (RB-02)",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-04",
+      "rebanada": -1,
+      "descripcion": "Control de gasto operativo: suscripcion SNS confirmada y etiqueta de asignacion de costos 'proyecto' activa en Billing",
+      "verificacion": [
+        "aws sns list-subscriptions-by-topic muestra la suscripcion con SubscriptionArn real (no PendingConfirmation)",
+        "aws ce list-cost-allocation-tags --tag-keys proyecto muestra Status=Active",
+        "A las 24-48 h, el budget eslabon-mensual-50usd muestra gasto > 0 USD (aunque sean centavos)"
+      ],
+      "necesita_de_kike": "Clic en el correo de confirmacion de SNS",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-05",
+      "rebanada": -1,
+      "descripcion": "Lambda eslabon-taiwan-archivador verificada de punta a punta desde la nube",
+      "verificacion": [
+        "Invocacion manual termina sin excepcion y deja 4 manifiestos .ok.json (twse _L, _P; tpex _O, _R) en bronze/_manifiestos/ del dia",
+        "Dos corridas programadas consecutivas (08:00 y 20:00 CDMX) aparecen en CloudWatch sin errores",
+        "La alarma 'sin corridas en 24 h' esta en OK"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-06",
+      "rebanada": -1,
+      "descripcion": "Migracion del archivo local data/archivo/taiwan/ a bronze con las mismas llaves y un manifiesto por observacion",
+      "verificacion": [
+        "Script de migracion idempotente (segunda corrida: 0 objetos nuevos)",
+        "Para cada dia local, el sha256 del objeto en S3 coincide con el del manifiesto local",
+        "Conteo de dias en S3 >= conteo de dias en manifiesto.jsonl local"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-07",
+      "rebanada": -1,
+      "descripcion": "Historia IR de las 15 empresas de Taiwan en bronze (8 recuperadas por script + 7 manuales de Kike)",
+      "verificacion": [
+        "bronze/ir/ contiene las 15 empresas con su archivo crudo y manifiesto",
+        "La validacion 24/24 contra la OpenAPI (scripts/archivar/README.md) se repite desde S3 con el mismo resultado"
+      ],
+      "necesita_de_kike": "Bajar a mano las 7 empresas (UMC, ASE, Alchip, Quanta, Wiwynn, Gigabyte, AVC)",
+      "pasa": false,
+      "evidencia": "2026-10-22: 8 empresas (1,168 filas) validadas 24/24 en local; 7 pendientes de Kike; nada en S3 todavia.",
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "RB-08",
+      "rebanada": -1,
+      "descripcion": "Retiro del archivador provisional de Windows cuando la nube ya demostro continuidad",
+      "verificacion": [
+        ">= 5 dias seguidos en que los sha256 de la Lambda y del archivador local coinciden para las 4 fuentes",
+        "Tarea \\radar-mercados\\archivar-taiwan deshabilitada (schtasks /Query la muestra Disabled) con OK de Kike",
+        "PROGRESS.md Notas ya no menciona el archivador local como activo"
+      ],
+      "necesita_de_kike": "OK para apagar la tarea local",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-01",
+      "rebanada": 0,
+      "descripcion": "Llave gratuita de Tiingo disponible como variable de entorno RADAR_TIINGO_TOKEN o en SSM /eslabon/lab/secretos/tiingo (nunca en archivos ni git)",
+      "verificacion": [
+        "Un script que solo reporta 'presente/ausente' (sin imprimir el valor) devuelve 'presente'",
+        "git grep -i tiingo no encuentra ninguna cadena con forma de token"
+      ],
+      "necesita_de_kike": "Crear la cuenta y guardar la llave",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-02",
+      "rebanada": 0,
+      "descripcion": "Catalogo de instrumentos (F3) con ~40 ETFs: ticker, emisor, tipo, SIC/regimen fiscal (o 'por confirmar'), horario, calendario, fecha de alta",
+      "verificacion": [
+        "Prueba de esquema pasa (campos obligatorios, sin duplicados, fechas validas)",
+        "Consulta: >= 40 instrumentos; SPY, QQQ, SMH, SOXX, XSD, GRID, XLU, IGV presentes"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-03",
+      "rebanada": 0,
+      "descripcion": "Barras diarias de 10 anos de los ~40 ETFs en bronze (crudo) con capa consultable, calidad y definicion de sesion explicita",
+      "verificacion": [
+        "Consulta: ningun hueco > 5 dias habiles por instrumento en 2016-2026",
+        ">= 1 ETF con doble fuente y diferencia de cierre <= 0.1 % en >= 99 % de los dias",
+        "Cada barra lleva 'sesion' (regular) y 'available_at'; una prueba falla si falta"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-04",
+      "rebanada": 0,
+      "descripcion": "Archivador diario de holdings de ETFs (SMH, SOXX, XSD, GRID, XLU, IGV y los que permitan sus terminos) en Lambda + Scheduler, mismo patron que Taiwan",
+      "verificacion": [
+        "Terminos de uso y robots.txt de cada emisor revisados y anotados en docs/CATALOGO-ENDPOINTS.md antes de la primera descarga",
+        "Dos dias seguidos de manifiestos .ok.json por ETF en bronze",
+        "Alarma 'sin corridas' en OK"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-05",
+      "rebanada": 0,
+      "descripcion": "Universo point-in-time mecanico: membresia historica por reglas (holdings de ETFs y fuentes con fecha), con valid_from/valid_to, sin lista curada hacia atras",
+      "verificacion": [
+        "Prueba: la consulta del universo a una fecha X no devuelve ningun ticker con valid_from > X",
+        "Prueba: un ticker que entro a SMH en fecha F no aparece en el universo antes de F",
+        "Todo resultado sobre docs/universo-ia-v0.csv queda etiquetado 'con sesgo de seleccion' en el codigo y los reportes"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-06",
+      "rebanada": 0,
+      "descripcion": "Benchmark SPY neto de costos e impuestos MX, reproducible y con parametros versionados",
+      "verificacion": [
+        "Dos corridas con el mismo commit y los mismos datos dan el mismo hash de resultados",
+        "Los parametros (comisiones, tipo de cambio, tasa SIC 10 %, deslizamiento) viven en un archivo versionado y aparecen en el reporte"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-07",
+      "rebanada": 0,
+      "descripcion": "Spike de S3 Tables (Iceberg) vs Parquet + manifiesto, con decision escrita (ADR) y costo medido",
+      "verificacion": [
+        "docs/adr/ADR-003-formato-silver.md existe con la decision, el costo medido en USD y la prueba de time travel",
+        "La decision quedo en DECISIONES.md con OK de Kike"
+      ],
+      "necesita_de_kike": "Aprobar el ADR",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R0-08",
+      "rebanada": 0,
+      "descripcion": "Registro de corridas (F10 minimo): toda corrida de pipeline o calculo deja commit, hash de datos de entrada, parametros, semilla y duracion",
+      "verificacion": [
+        "Una prueba falla si una corrida termina sin registro",
+        "Consulta: el registro de la ultima semana reconstruye que datos uso cada corrida"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-01",
+      "rebanada": 1,
+      "descripcion": "Gestor de riesgo (F8) como libreria determinista: topes por posicion, tema (<= 60 % cadena IA), capa (<= 25 %), correlacion, interruptor H-IA5 activo, kill switch, datos frescos y horario; parametros versionados",
+      "verificacion": [
+        "Pruebas unitarias de cada tope pasan",
+        "Prueba: una orden que rompe cualquier tope sale recortada o rechazada y queda en risk_events",
+        "Los parametros estan en un archivo versionado con fecha de vigencia"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-02",
+      "rebanada": 1,
+      "descripcion": "Pruebas de propiedades del gestor de riesgo: secuencias aleatorias sin violar ningun tope, incluidos choques simultaneos en todas las capas",
+      "verificacion": [
+        ">= 10,000 secuencias aleatorias sin una sola violacion (PLAN fase 2)",
+        "Escenario tipo DeepSeek (caida simultanea en todas las capas) incluido y pasando"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-03",
+      "rebanada": 1,
+      "descripcion": "Motor de backtest del escenario A con costos reales, en carpeta protegida (src/eslabon/evaluador/) con hash verificado, y pruebas canario contra fugas",
+      "verificacion": [
+        "Canario 1: datos sinteticos sin senal -> el motor no encuentra alfa (Sharpe dentro de +-2 EE de 0 en 100 corridas)",
+        "Canario 2: senal con el futuro desplazado un dia -> el resultado NO mejora",
+        "Canario 3: costos aplicados = modelo de costos (diferencia 0 en una prueba de 1,000 operaciones)",
+        "El reporte imprime el hash del evaluador usado"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-04",
+      "rebanada": 1,
+      "descripcion": "Registro de intentos append-only (todo intento cuenta, incluidos descartados) y tabla 'Sharpe minimo exigido' por N y T en cada reporte",
+      "verificacion": [
+        "El registro no permite editar ni borrar filas (prueba que intenta y falla); en nube, prefijo con Object Lock",
+        "Cada backtest corrido deja una fila con familia, variante, commit, hash de datos, semilla y metrica",
+        "El reporte de la rueda incluye la tabla de A.2 de investigacion/14c con el N efectivo acumulado del ano"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-05",
+      "rebanada": 1,
+      "descripcion": "Pre-registro de la primera familia (trend multi-activo, escenario A) firmado con commit antes de tocar datos de validacion",
+      "verificacion": [
+        "docs/hipotesis/pre-registros/F-001-trend-multiactivo.md con: mecanismo economico, metrica, universo PIT, ventanas, <= 20 variantes, prediccion numerica con intervalo al 80 %, criterio de exito y de muerte, efecto minimo detectable",
+        "El commit del pre-registro es anterior (git log) al primer acceso a datos de validacion de esa familia",
+        "El Guardian del objetivo reviso el pre-registro (nota con fecha en el mismo archivo)"
+      ],
+      "necesita_de_kike": "Abrir la familia (solo Kike abre familias, D-019)",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R1-06",
+      "rebanada": 1,
+      "descripcion": "Primera rueda completa (FUNCIONAL seccion 1): reporte semanal con veredicto archivar / iterar / paper, leccion y enlace a trazas, codigo y registro de intentos",
+      "verificacion": [
+        "docs/rueda/2026-WW.md existe con los 7 puntos de la tarjeta de decision (investigacion/14c D.2)",
+        "El veredicto lo firmo Kike (fila en DECISIONES)",
+        "La leccion quedo en docs/LECCIONES.md con cita a commit y corrida"
+      ],
+      "necesita_de_kike": "Leer el reporte y firmar el veredicto",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R2-01",
+      "rebanada": 2,
+      "descripcion": "Llaves de la cuenta paper de Alpaca en variables de entorno o SSM; ninguna llave de cuenta real existe",
+      "verificacion": [
+        "Script 'presente/ausente' devuelve 'presente' para paper y 'ausente' para real",
+        "git grep no encuentra tokens"
+      ],
+      "necesita_de_kike": "Abrir la cuenta paper y guardar las llaves",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R2-02",
+      "rebanada": 2,
+      "descripcion": "Conector de barras de 1 minuto de Alpaca 2016-2026 para SPY y QQQ en bronze (~2,500 sesiones), con sesion regular explicita y chequeo de huecos",
+      "verificacion": [
+        "Conteo de sesiones por simbolo >= 2,400 entre 2016 y 2026",
+        "Ningun dia habil de mercado sin barras salvo lista de feriados documentada",
+        "Fuente etiquetada (IEX vs SIP) en cada barra"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R2-03",
+      "rebanada": 2,
+      "descripcion": "Pre-registro del kill-test de B (H-ID1): spread Abdi-Ranaldo + 1 pb de deslizamiento, acciones enteras, salida CLS a las 15:45 ET, criterio t >= 3 neto o se archiva B",
+      "verificacion": [
+        "docs/hipotesis/pre-registros/F-002-hid1-killtest.md firmado con commit antes del primer backtest",
+        "Incluye prediccion numerica, <= 20 variantes y efecto minimo detectable"
+      ],
+      "necesita_de_kike": "Abrir la familia",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R2-04",
+      "rebanada": 2,
+      "descripcion": "Backtest de H-ID1 ejecutado por el Constructor y re-ejecutado a ciegas por el Validador con resultado identico",
+      "verificacion": [
+        "Hash de resultados del Constructor == hash del Validador (o diferencia explicada por escrito)",
+        "Placebo de fechas barajadas corrido y reportado",
+        "Veredicto del Validador (pasa / veto) en docs/validacion/F-002.md"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "R2-05",
+      "rebanada": 2,
+      "descripcion": "Veredicto de B registrado por Kike (archivar o seguir a paper de ejecucion) sin haber construido una sola linea de capa en vivo",
+      "verificacion": [
+        "Fila en DECISIONES.md con el veredicto y el t neto obtenido",
+        "git log no muestra codigo de captura intradia en vivo ni de ordenes antes de ese commit"
+      ],
+      "necesita_de_kike": "Firmar el veredicto",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "M-01",
+      "rebanada": "M",
+      "descripcion": "Hooks de proyecto activos en .claude/settings.json: SessionStart (startup|resume|clear|compact) imprime el estado <= 3 KB; Stop recuerda el ritual de cierre",
+      "verificacion": [
+        "powershell -NoProfile -File scripts/estado/arranque.ps1 -Medir imprime un numero <= 3072",
+        "Una sesion nueva de Claude Code muestra el bloque 'ESLABON - estado al arrancar' antes del primer prompt",
+        "Tras /compact el bloque vuelve a aparecer"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": "2026-10-22: scripts creados y probados fuera de Claude Code; falta aplicar el bloque de hooks (MOTOR-DE-MEJORA seccion 5.4).",
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "M-02",
+      "rebanada": "M",
+      "descripcion": "tests/test_continuidad.py: topes de tamano (CLAUDE.md <= 120 lineas, PROGRESS.md <= 80, NORTE.md <= 60, DECISIONES <= 60 filas vivas), JSON de rebanadas integro, y falla si cambio algo distinto de pasa/evidencia/actualizado sin una fila nueva en DECISIONES",
+      "verificacion": [
+        "python -I -m unittest tests.test_continuidad termina en OK",
+        "Prueba negativa: editar 'descripcion' de un elemento hace fallar la prueba"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "M-03",
+      "rebanada": "M",
+      "descripcion": "Skill /cierre (.claude/skills/cierre/SKILL.md) con el ritual de 8 pasos y mencion explicita en CLAUDE.md (<= 120 lineas)",
+      "verificacion": [
+        "El archivo existe y /cierre aparece en la lista de skills de la sesion",
+        "CLAUDE.md menciona /cierre, las reglas de rebanadas.json y la instruccion de compactacion, y sigue en <= 120 lineas"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "M-04",
+      "rebanada": "M",
+      "descripcion": "Subagentes definidos en .claude/agents/: ingeniero (implementa), investigador (sin commits), revisor-ciego (solo lectura, omitClaudeMd, paquete curado)",
+      "verificacion": [
+        "Tres archivos con frontmatter valido (name, description, tools)",
+        "El revisor-ciego no tiene Write ni Edit en 'tools'"
+      ],
+      "necesita_de_kike": null,
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    },
+    {
+      "id": "M-05",
+      "rebanada": "M",
+      "descripcion": "Esta lista (rebanadas.json) aprobada por Kike; a partir de ahi, cambios estructurales solo por decision suya",
+      "verificacion": [
+        "'aprobada_por_kike' tiene fecha",
+        "Fila D-NNN en DECISIONES.md que la aprueba (con ajustes si los hubo)"
+      ],
+      "necesita_de_kike": "Leer la lista (10 min) y aprobar o corregir",
+      "pasa": false,
+      "evidencia": null,
+      "actualizado": "2026-10-22"
+    }
+  ]
+}
