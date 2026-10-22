@@ -1,0 +1,268 @@
+// Tipos de la capa de datos del centro de mando.
+// Reflejan las entidades de docs/FUNCIONAL.md §6 y los paneles de docs/ARQUITECTURA-NUBE.md §12.
+// Toda respuesta trae `simulado` para que la UI nunca presente un dato inventado como real.
+
+export type Anillo = 'nucleo' | 'periferia' | 'contexto';
+export type Prioridad = 'P0' | 'P1' | 'P2' | '-';
+
+export interface Meta {
+  /** true si el dato es sintético (mock). La UI lo marca siempre. */
+  simulado: boolean;
+  /** Momento de generación del dato (ISO 8601). */
+  generado: string;
+  /** De dónde sale el dato: archivo mock o endpoint. */
+  origen: string;
+  nota?: string;
+}
+
+export interface ConMeta {
+  meta: Meta;
+}
+
+export interface Instrumento {
+  ticker: string;
+  nombre: string;
+  capa: string; // L01_nube … L14_perdedores, ETF, PRIVADA, ESPACIO
+  anillo: Anillo;
+  prioridad: Prioridad;
+  sicMx: string;
+  liquidez: string;
+  nota: string;
+  /** Último cierre sintético; null para privadas (sin precio). */
+  precio: number | null;
+  /** Variación del día en %; null si no hay precio. */
+  variacionPct: number | null;
+  /** Rol en las pruebas (contexto = control/benchmark). */
+  rol?: 'control' | 'operable' | 'observado';
+}
+
+export interface Universo extends ConMeta {
+  sesion: string; // AAAA-MM-DD de la última sesión
+  instrumentos: Instrumento[];
+}
+
+/** Vela diaria: tiempo AAAA-MM-DD, OHLC y volumen. */
+export interface Vela {
+  t: string;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
+export interface SerieVelas extends ConMeta {
+  ticker: string;
+  velas: Vela[];
+}
+
+export type TipoArista =
+  | 'energia'
+  | 'proveedor'
+  | 'cliente'
+  | 'nube'
+  | 'inversion'
+  | 'financiamiento'
+  | 'arrendamiento'
+  | 'adquisicion'
+  | 'fusion';
+
+export interface NodoGrafo {
+  id: string;
+  etiqueta: string;
+  capa: string;
+  anillo: Anillo;
+  cotiza: boolean;
+}
+
+export interface AristaGrafo {
+  id: string;
+  /** Número de la fila en docs/investigacion/12-ecosistema-ia.md §C.3. */
+  fila: number;
+  origen: string; // quien vende
+  destino: string; // quien compra
+  tipo: TipoArista;
+  tipoTexto: string;
+  que: string;
+  anuncio: string; // texto original de la columna "Anuncio" (puede ser "2025-07 / 2026-04-13" o "10-K FY26")
+  fecha: string; // AAAA-MM-DD normalizada (primera fecha; aprox. si el original es mes o año fiscal)
+  fechaAprox: boolean;
+  fuente: string; // referencia [n] o "memoria"/"prensa"
+  etiqueta: 'E' | 'NV' | 'E (LOI)' | 'E parcial' | 'E (nombre NV)' | 'E (nombres NV)';
+}
+
+export interface Grafo extends ConMeta {
+  nodos: NodoGrafo[];
+  aristas: AristaGrafo[];
+}
+
+export type ResultadoRiesgo = 'aprobada' | 'recortada' | 'rechazada';
+
+export interface Decision {
+  id: string;
+  momento: string; // ISO con zona
+  hipotesis: string;
+  ticker: string;
+  capa: string;
+  accion: 'subir' | 'bajar' | 'mantener' | 'salir';
+  pesoObjetivo: number; // fracción del capital pedida por la estrategia
+  pesoFinal: number; // fracción tras el gestor de riesgo
+  resultado: ResultadoRiesgo;
+  porque: string;
+  motivosRiesgo: string[];
+}
+
+export interface Senales extends ConMeta {
+  decisiones: Decision[];
+}
+
+export interface Posicion {
+  ticker: string;
+  capa: string;
+  cantidad: number;
+  costoPromedio: number;
+  precio: number;
+  valor: number;
+  peso: number;
+  pnlDia: number;
+  pnlTotal: number;
+}
+
+export interface PuntoCurva {
+  t: string;
+  cartera: number; // índice base 100
+  spy: number; // índice base 100
+}
+
+export interface Portafolio extends ConMeta {
+  modo: 'paper';
+  broker: string;
+  capitalUsd: number;
+  efectivoUsd: number;
+  pnlDiaUsd: number;
+  pnlTotalUsd: number;
+  posiciones: Posicion[];
+  curva: PuntoCurva[];
+}
+
+export interface Exposicion {
+  nombre: string;
+  peso: number; // fracción del capital
+  tope: number; // fracción
+}
+
+export interface EventoRiesgo {
+  momento: string;
+  tipo: 'recorte' | 'rechazo' | 'interruptor' | 'kill_switch' | 'datos' | 'info';
+  detalle: string;
+}
+
+export interface EstadoKillSwitch {
+  activo: boolean;
+  desde: string | null;
+  motivo: string | null;
+  cambiadoPor: string | null;
+}
+
+export interface EstadoRiesgo extends ConMeta {
+  topes: {
+    temaIa: number;
+    temaIaConInterruptor: number;
+    capa: number;
+    posicionEtf: number;
+    posicionAccion: number;
+    perdidaDiaria: number;
+    drawdownPausa: number;
+    drawdownFin: number;
+  };
+  tema: Exposicion;
+  capas: Exposicion[];
+  perdidaDiaPct: number;
+  drawdownPct: number;
+  drawdownMaxPct: number;
+  correlacionVsSmh: number;
+  interruptorBurbuja: {
+    activo: boolean;
+    retornoSmh2a: number; // fracción
+    umbral: number; // fracción (1.0 = 100 %)
+    nota: string;
+  };
+  killSwitch: EstadoKillSwitch;
+  eventos: EventoRiesgo[];
+}
+
+export interface Hipotesis {
+  id: string;
+  familia: string;
+  enunciado: string;
+  escenario: 'A' | 'B' | 'transversal';
+  estado: 'pre-registro' | 'backtest' | 'validacion' | 'paper' | 'archivada' | 'pendiente';
+  veredicto: 'archivar' | 'iterar' | 'pasar a paper' | 'sin veredicto';
+  intentos: number;
+  sharpeObservado: number | null; // anual
+  observaciones: number; // sesiones en la muestra fuera de muestra
+  dsr: number | null; // probabilidad 0-1
+  pbo: number | null; // probabilidad 0-1
+  conSesgoSeleccion: boolean;
+  nota: string;
+}
+
+export interface Laboratorio extends ConMeta {
+  familiasAbiertasAnio: number;
+  presupuestoFamiliasAnio: number;
+  hipotesis: Hipotesis[];
+}
+
+export interface Pipeline {
+  id: string;
+  nombre: string;
+  horario: string;
+  estado: 'ok' | 'retrasado' | 'falla' | 'pendiente';
+  ultimaIngesta: string | null;
+  filas: number | null;
+  calidad: string;
+  destino: string;
+}
+
+export interface GastoServicio {
+  servicio: string;
+  usd: number;
+}
+
+export interface EstadoOperacion extends ConMeta {
+  pipelines: Pipeline[];
+  gasto: {
+    mes: string;
+    acumuladoUsd: number;
+    pronosticoUsd: number;
+    topeUsd: number;
+    alertas: number[]; // umbrales en fracción: 0.5, 0.8, 1.0
+    frenoAl: number; // 1.2 = 120 %
+    porServicio: GastoServicio[];
+  };
+}
+
+export interface Documento {
+  id: string;
+  tipo: string; // 8-K, 6-K, 10-K, comunicado, prensa, venta mensual…
+  tickers: string[];
+  titulo: string;
+  resumen: string;
+  ocurrio: string; // cuándo pasó (AAAA-MM-DD)
+  publicado: string; // cuándo se supo (ISO)
+  ingerido: string; // cuándo entró al sistema (ISO)
+  fuente: string;
+  etiqueta: 'EVIDENCIA' | 'NO VERIFICADO' | 'SIMULADO';
+}
+
+export interface ConsultaConocimiento {
+  texto: string;
+  /** Fecha de corte T (AAAA-MM-DD). Solo se devuelven documentos con publicado <= fin del día T. */
+  fecha: string;
+}
+
+export interface ResultadoConocimiento extends ConMeta {
+  consulta: ConsultaConocimiento;
+  documentos: Documento[];
+  excluidosPorFecha: number;
+}

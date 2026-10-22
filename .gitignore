@@ -31,6 +31,20 @@ __pycache__/
 dist/
 build/
 
+# Terraform: estado, planes, variables locales y paquetes de build nunca van a git
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+tfplan
+*.tfplan
+crash.log
+crash.*.log
+infra/**/build/
+# .terraform.lock.hcl SÍ se versiona (fija versiones de providers)
+
 # Editor / SO
 .vscode/
 .idea/
@@ -39,3 +53,9 @@ Thumbs.db
 
 # Config local de Claude
 .claude/settings.local.json
+
+# Overrides locales de Terraform (p. ej. backend local para planear sin el bucket de estado)
+*_override.tf
+*_override.tf.json
+override.tf
+override.tf.json

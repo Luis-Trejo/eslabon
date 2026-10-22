@@ -16,7 +16,7 @@
 
 ## Próximo paso
 
-Revisar el plan de Terraform de la etapa 0 (lo prepara un agente) y aplicarlo; luego subir a S3 bronze los datos
+Al iniciar sesión, corre `powershell -NoProfile -File scripts/estado/arranque.ps1` para ver el estado. Luego: revisar el plan de Terraform de la etapa 0 (lo prepara un agente) y aplicarlo; luego subir a S3 bronze los datos
 locales de Taiwán y activar la etiqueta de costos `proyecto`.
 
 ## Plan nocturno (2026-10-22)
@@ -24,12 +24,15 @@ locales de Taiwán y activar la etiqueta de costos `proyecto`.
 | # | Tarea | Estado |
 |---|---|---|
 | 1 | Sistema de continuidad (CLAUDE.md, NORTE, DECISIONES, PROGRESS) y repos (CodeCommit + GitHub) | Hecho |
-| 2 | Terraform etapa 0 (presupuesto + freno acotado, bronze inmutable, Lambda de Taiwán) → revisar plan → apply | En curso (agente) |
-| 3 | Catálogo único de endpoints (`docs/CATALOGO-ENDPOINTS.md`) | En curso (agente) |
-| 4 | Investigación de arquitecturas recursivas de agentes (14a auto-mejora, 14b continuidad, 14c bucle cuant) → síntesis con Fable → `docs/MOTOR-DE-MEJORA.md` | En curso (3 agentes) |
-| 5 | Aplicar D-019 (propuestas de la revisión) a FUNCIONAL, PLAN, ARQUITECTURA-NUBE, FUENTES-Y-HORIZONTES | En curso (agente) |
+| 2 | Terraform etapa 0 escrito y validado (commits `afcc19f`, `5373073`, `f270de7`, `580de9c`; 22 pruebas OK). Plan: bootstrap 7 + lab 31 recursos, ~0.25 USD/mes. **Apply bloqueado por el hook "NUNCA SIN KIKE [terraform]"** → pasos exactos en `infra/README.md` (P-12) | Listo para apply |
+| 3 | Catálogo único de endpoints (`docs/CATALOGO-ENDPOINTS.md`: 96 filas, 26 P0 / 26 P1 / 30 P2 / 14 descartados) | Hecho |
+| 4 | Investigación 14a/14b/14c → síntesis con Fable: `docs/MOTOR-DE-MEJORA.md`, `estado/rebanadas.json` (32 entregables), `scripts/estado/arranque.ps1` (≤ 3 KB) y `recordatorio-cierre.ps1` (commit `5ffd905`). Hooks propuestos en §5.4, **no aplicados** (P-09) | Hecho |
+| 5 | Aplicar D-019 a FUNCIONAL, PLAN, ARQUITECTURA-NUBE, FUENTES-Y-HORIZONTES (commit `215de40`) | Hecho |
 | 6 | Migrar datos locales de Taiwán a S3 bronze; verificar la Lambda; activar etiqueta de costos | Después del apply |
-| 7 | Diagramas de arquitectura (Mermaid en `docs/diagramas/`) | Pendiente |
+| 7 | Diagramas de arquitectura (`docs/diagramas/arquitectura.md`) | Hecho |
+| 7b | Gestor de riesgo + módulo de validación (DSR, PBO, CPCV, Sharpe mínimo por intentos): commits `c3a3a56`, `de069a7`; 78 pruebas OK (10,000 casos de propiedades sin violar topes) | Hecho |
+| 7c | Motor de backtest (ciclo diario, costos por broker y capital real, anti look-ahead auditado) + C1 + interfaz de datos: commits `4b46966`, `6061914`, `5191080`; suite completa 141 pruebas OK. Hallazgo: con 270 USD en IBKR, C1 no opera (54 USD por ETF no compran una acción entera) | Hecho |
+| 7d | Centro de mando local (`front/`, Vite + React + TS, datos simulados; paneles §12 + Aula + Bitácora) | En curso (agente) |
 | 8 | Spike de S3 Tables (Iceberg): escritura, time travel, costo | Pendiente |
 | 9 | Conector de holdings de ETFs (universo point-in-time) si los términos lo permiten | Pendiente |
 
@@ -53,6 +56,20 @@ locales de Taiwán y activar la etiqueta de costos `proyecto`.
   `PLAN`, notas `investigacion/01..07`.
 
 ## Notes
+
+- **Unificar nombres de llaves:** `src/eslabon/datos/fuentes.py` lee `TIINGO_API_KEY` y `APCA_API_KEY_ID`/`APCA_API_SECRET_KEY`
+  (nombres estándar de los SDK); la arquitectura v1 hablaba de `RADAR_*`. Propuesta: en la nube leer de SSM
+  `/eslabon/lab/...`; en local, nombres `ESLABON_*` con respaldo a los estándar. Decidir antes de pedir las llaves a Kike.
+
+- **Fechas:** lo marcado "2026-10-22" en DECISIONES, PROGRESS y documentos de esta noche ocurrió la **noche del
+  2026-10-21 en CDMX** (ya 2026-10-22 en UTC). Desde aquí: fechas en hora de CDMX salvo que diga UTC.
+
+- **2026-10-22 noche: `git push` y `terraform apply` piden aprobación manual** en el modo de permisos actual. Los
+  commits de la noche quedan **locales** en `main`: al despertar, Kike (o la sesión) corre `git push origin main` y
+  `git push github main` (en una terminal sin la variable `GITHUB_TOKEN`), y revisa/aprueba el apply de la etapa 0.
+- Holdings de ETFs: BlackRock y SSGA permiten bajar para uso personal pero prohíben robots; archivarlos a diario es
+  zona gris → **decisión de Kike** (o pedirles permiso). Global X permite ~4 meses por URL con fecha. N-PORT de la SEC
+  (2019q4+) es la vía limpia para membresía histórica, pero depende de P-08 (correo para la SEC).
 
 - **Pendientes de Kike:** P-08 correo SEC; llaves gratuitas como variables `RADAR_*` (o SSM); preguntar a Alpaca por
   México (`support@alpaca.markets`, borrador en la conversación del 2026-10-21); decidir si abrir/fondear IBKR; OK para

@@ -35,4 +35,8 @@
 |---|---|---|---|
 | P-01 a P-06 | — | — | Adoptadas en D-019 |
 | P-07 | — | — | Resuelta en D-020 |
+| P-09 | Aprobar `estado/rebanadas.json` (32 entregables verificables) como plan vigente y activar los hooks de continuidad propuestos en `docs/MOTOR-DE-MEJORA.md` §5.4 (`SessionStart` que corre `scripts/estado/arranque.ps1`, también tras compactar; `Stop` no bloqueante con `recordatorio-cierre.ps1`) | MOTOR-DE-MEJORA | **Pendiente de Kike**: los hooks ejecutan scripts en cada sesión |
+| P-11 | Sacar el rol del archivador de Taiwán de los roles que frena el presupuesto (cuesta centavos; un día sin archivar no se recupera) — recomendación del agente: **sí** | infra/README | Pendiente de Kike |
+| P-12 | Aprobar el `terraform apply` de la etapa 0 (bootstrap: 7 recursos; lab: 31 recursos, ~0.25 USD/mes) y activar la etiqueta de costos `proyecto` (acción account-wide, solo reportes) | infra/README, RB-02/RB-03 | **Pendiente de Kike** (un hook exige su OK para `terraform apply`) |
+| P-10 | Topes de tokens/costo por periodo del motor de mejora (§4) | MOTOR-DE-MEJORA | Pendiente de Kike |
 | P-08 | Correo de contacto para el User-Agent de SEC EDGAR (la SEC lo exige; mandar el correo de Kike a un tercero requiere que él lo pida explícitamente) | CONOCIMIENTO | **Pendiente de Kike**: bloquea EDGAR, Form 4 y los 6-K de TSMC/UMC/ASE |
