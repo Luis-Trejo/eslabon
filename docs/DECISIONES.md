@@ -8,6 +8,8 @@
 
 | # | Fecha | Quién | Decisión | Por qué | Dónde |
 |---|---|---|---|---|---|
+| D-020 | 2026-10-22 | Agente (bajo D-018) | Delta (Taiwán): no se repiten descargas automáticas del subdominio sin `robots.txt`; lo ya bajado se conserva solo para uso personal | Respetar la intención del sitio aunque no haya regla escrita | scripts/archivar/README |
+| D-019 | 2026-10-22 | Agente (bajo D-018; **Kike puede revertir**) | Se adoptan P-01 a P-06: tesis refutables con recencia como hiperparámetro; universo point-in-time mecánico y archivo de holdings de ETFs; presupuesto de ≤ 12 familias de hipótesis/año con DSR como filtro y paper como veredicto, holdout por familia; tope de exposición por tema + interruptor de burbuja; kill-test de B en backtest antes de la capa en vivo (SPY/QQQ enteros, cierre a las 15:45); esquema de anillos núcleo / periferia / contexto | Hallazgos de severidad alta de la revisión independiente; sin ellos el método no es defendible | REVISION-INDEPENDIENTE, FUNCIONAL, PLAN |
 | D-018 | 2026-10-22 | Kike | Trabajo autónomo nocturno: el agente avanza sin pedir permisos dentro de las reglas duras (nada de dinero ni órdenes reales) | Kike duerme 7 h y quiere aprovechar los tokens | — |
 | D-017 | 2026-10-22 | Kike | **CodeCommit `eslabon` es el remoto principal (`origin`)**; GitHub queda como espejo (`github`). Sin pipelines por ahora | Nativo para pipelines futuros; pipelines hoy serían lentos | CLAUDE.md §2 |
 | D-016 | 2026-10-22 | Kike | Repo privado en GitHub `Luis-Trejo/eslabon` como respaldo del estado (reemplazado como principal por D-017) | Que el estado sobreviva a la PC y a las sesiones | — |
@@ -31,11 +33,6 @@
 
 | # | Propuesta | De dónde | Estado |
 |---|---|---|---|
-| P-01 | Reescribir H-REG/H-IA como predicciones refutables; recencia como hiperparámetro pre-registrado | REVISION-INDEPENDIENTE #1-2 | Pendiente |
-| P-02 | Universo point-in-time mecánico (membresía histórica de ETFs) y archivar holdings de ETFs desde ya | REVISION-INDEPENDIENTE #3 | Pendiente |
-| P-03 | Presupuesto de ≤ 10-12 familias de hipótesis/año; DSR como filtro y paper como veredicto; holdout por familia | REVISION-INDEPENDIENTE #5-6 | Pendiente |
-| P-04 | Tope de exposición por tema en el gestor de riesgo + interruptor de burbuja (H-IA5) desde el día 1 | REVISION-INDEPENDIENTE #8 | Pendiente |
-| P-05 | Kill-test de B en backtest (2 semanas) antes de construir la capa en vivo; B solo con SPY/QQQ enteros y orden de cierre a las 15:45 | REVISION-INDEPENDIENTE #9-10 | Pendiente |
-| P-06 | Esquema de anillos: núcleo (opera), periferia lateral (observa: espacio, robótica, privadas como OpenAI/Anthropic; SPCX), contexto | Conversación 2026-10-21 | Pendiente |
-| P-07 | Delta (Taiwán): no repetir descargas automáticas del subdominio sin robots; conservar o borrar lo bajado | scripts/archivar/README | Pendiente |
-| P-08 | Correo de contacto para el User-Agent de SEC EDGAR | CONOCIMIENTO | Pendiente |
+| P-01 a P-06 | — | — | Adoptadas en D-019 |
+| P-07 | — | — | Resuelta en D-020 |
+| P-08 | Correo de contacto para el User-Agent de SEC EDGAR (la SEC lo exige; mandar el correo de Kike a un tercero requiere que él lo pida explícitamente) | CONOCIMIENTO | **Pendiente de Kike**: bloquea EDGAR, Form 4 y los 6-K de TSMC/UMC/ASE |
