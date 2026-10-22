@@ -15,7 +15,9 @@ Sin cuentas reales, sin código de ejecución.
 | [docs/FUNCIONAL.md](docs/FUNCIONAL.md) | Diseño funcional: la rueda de iteración, escenarios A y B, modelo de conocimiento, orden de construcción |
 | [docs/FUENTES-Y-HORIZONTES.md](docs/FUENTES-Y-HORIZONTES.md) | Evidencia verificada de fuentes, lecciones de quienes lo intentaron, margen por horizonte |
 | [docs/CONOCIMIENTO.md](docs/CONOCIMIENTO.md) | Scraper y base de conocimiento: fuentes, costo, términos, valor esperado, prioridad |
-| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Lakehouse, backtesting, riesgo, paper trading, monitoreo |
+| [docs/ARQUITECTURA-NUBE.md](docs/ARQUITECTURA-NUBE.md) | Arquitectura en nube: requisitos, medallion sí/no, 3 opciones con costos, ADRs (borrador para decisión) |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Borrador v1 local-first (principios vigentes; el dónde lo reemplaza ARQUITECTURA-NUBE) |
+| [docs/REVISION-INDEPENDIENTE.md](docs/REVISION-INDEPENDIENTE.md) | Red team con Fable: 26 hallazgos |
 | [docs/investigacion/](docs/investigacion/) | Notas crudas de la fase 0 con todas las fuentes numeradas |
 | [docs/PLAN.md](docs/PLAN.md) | Fases con criterios de salida medibles |
 | [PROGRESS.md](PROGRESS.md) | Done / In progress / Next / Notes |
