@@ -148,6 +148,36 @@ def test_parquet_sin_zstd_cae_a_snappy(monkeypatch):
     assert pa.Codec.is_available("snappy")
 
 
+def test_pre2016_tiingo_es_fuente_unica_en_el_reporte(bronze, tmp_path, calendario):
+    """Carga histórica antes de 2016 (solo Tiingo): silver la acepta y el reporte la marca como fuente única."""
+    reloj = RelojFalso(dt.datetime(2026, 10, 24, 1, 0, tzinfo=dt.timezone.utc))
+    d2015 = ["2015-12-28", "2015-12-29", "2015-12-30", "2015-12-31"]
+    d2016 = ["2016-01-04", "2016-01-05"]
+    precios = {"SPY": [fila_tiingo(d, 200.0 + i) for i, d in enumerate(d2015 + d2016)],
+               "NVDA": [fila_tiingo(d, 30.0) for d in d2015 + d2016]}
+    entorno = {**ENTORNO, "ESLABON_UNIVERSO": uni.compacto(uni.Universo("t1", "2016-01-01", ("SPY", "NVDA"), ()))}
+    r = ht.ejecutar({"modo": "historico", "desde": "2000-01-01", "hasta": "2016-01-05"}, None, escritor=bronze,
+                    entorno=entorno, http=ClienteFalso(ServidorTiingo(precios)), reloj=reloj, dormir=sin_dormir)
+    assert r["completo"] and r["trabajo"] == "historico-2000-01-01-t1-2016-01-05"
+    barras = {"SPY": [barra_alpaca(d, 200.0, hora_utc="05:00:00") for d in d2016]}  # Alpaca: solo 2016 y sin NVDA
+    ha.ejecutar({"modo": "historico", "desde": "2016-01-04", "hasta": "2016-01-05", "datasets": ["barras_1d"]}, None,
+                escritor=bronze, entorno=entorno, http=ClienteFalso(ServidorAlpaca(barras)), reloj=reloj,
+                dormir=sin_dormir)
+    almacen = AlmacenLocal(tmp_path / "silver")
+    res = transformar(bronze, almacen, calendario, reloj=reloj)
+    assert not res["errores"] and not res["rechazos"]
+    assert len(leer(almacen, "barras_diarias", "tiingo", 2015)) == 8  # 4 sesiones x 2 tickers
+    cob = res["cobertura_fuentes"]
+    assert cob["anios"] == {"2015": ["tiingo"], "2016": ["alpaca", "tiingo"]}
+    assert cob["periodos_fuente_unica"] == [{"anio": 2015, "fuente": "tiingo",
+                                             "motivo": "antes de que exista Alpaca (2016)"}]
+    assert cob["tickers_fuente_unica"] == {"2016": {"tiingo": ["NVDA"]}}
+    # El reporte de calidad guardado lleva la marca.
+    import json as _json
+    rep = _json.loads(almacen.leer(almacen.listar("silver/_calidad/")[-1]))
+    assert rep["cobertura_fuentes"]["anios_fuente_unica"] == 1
+
+
 def test_calendario_xnys_feriados(calendario):
     s = calendario.sesiones(dt.date(2024, 12, 23), dt.date(2025, 1, 10))
     assert dt.date(2024, 12, 25) not in s and dt.date(2025, 1, 1) not in s

@@ -98,6 +98,23 @@ def test_aviso_de_limite_detiene_la_tanda(bronze, reloj):
     assert r["detenido_por"] == "limitado_429" and r["pendientes"] == 2
 
 
+def test_historico_pre2016_reemplaza_historico_desde_y_comparte_cuota(bronze, reloj):
+    """Carga antes de 2016: `desde`/`hasta` del evento mandan sobre `historico_desde` del universo y la cuota
+    guardada en bronze se respeta (si el diario ya gastó 30 en la hora, la tanda solo hace 15)."""
+    correr(bronze, ClienteFalso(servidor()), reloj, {"simbolos": [f"T{i:02d}" for i in range(30)]})
+    http = ClienteFalso(servidor())
+    evento = {"modo": "historico", "desde": "2000-01-01", "hasta": "2016-01-29"}
+    reloj.avanzar(minutes=5)
+    r1 = correr(bronze, http, reloj, evento)
+    assert r1["trabajo"] == "historico-2000-01-01-t1-2016-01-29"
+    assert r1["peticiones_tanda"] == 15 and r1["detenido_por"] == "cuota"
+    assert {(p["startDate"], p["endDate"]) for _, p, _ in http.llamadas} == {("2000-01-01", "2016-01-29")}
+    reloj.avanzar(minutes=61)
+    r2 = correr(bronze, http, reloj, evento)
+    assert r2["peticiones_tanda"] == 45 and r2["completo"]  # 60 tickers = 15 + 45
+    assert len(http.llamadas) == 60 and len({u for u, _, _ in http.llamadas}) == 60
+
+
 def test_trabajo_completo_no_pide_credenciales(bronze, reloj):
     correr(bronze, ClienteFalso(servidor()), reloj, {"simbolos": ["T01"]})
     r = ht.ejecutar({"simbolos": ["T01"]}, None, escritor=bronze, entorno={"ESLABON_UNIVERSO": uni.compacto(U)},
