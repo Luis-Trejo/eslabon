@@ -1,9 +1,9 @@
 """Armado de eventos F01 (pre-registro §3): trimestre, acumulado, guía en NT$, sorpresa S y exclusiones.
 
 S = (ingreso acumulado del trimestre hasta el mes m) / (G_q × m/3) − 1, con G_q = punto medio USD × tipo de cambio
-supuesto de la misma guía. La guía vigente es la del último reporte trimestral publicado ANTES de t0 (regla aplicada:
-fecha de la guía en Taiwán estrictamente anterior a la fecha de t0; conservadora) y debe ser la guía del trimestre q;
-si no, el evento se excluye con motivo. No hay sorpresa de respaldo.
+supuesto de la misma guía. La guía vigente es la del último reporte trimestral ACEPTADO en EDGAR antes de la apertura
+de t0 (9:30 ET; enmienda 1) y debe ser la guía del trimestre q; si no, el evento se excluye con motivo. No hay
+sorpresa de respaldo.
 
 Aquí NO se estandariza S. `resumen_entrenamiento` da media/desviación solo con eventos 2016-01..2021-12.
 """
@@ -13,6 +13,8 @@ from __future__ import annotations
 import datetime as dt
 import statistics
 from dataclasses import dataclass
+
+from eslabon.experimentos.f01.t0 import APERTURA, TZ_NY
 
 INICIO_ENTRENAMIENTO, FIN_ENTRENAMIENTO = "2016-01", "2021-12"
 
@@ -33,7 +35,7 @@ def meses_del_trimestre_hasta(periodo: str) -> list[str]:
 @dataclass(frozen=True)
 class GuiaTrimestral:
     trimestre: str            # trimestre guiado, p. ej. '2026Q4'
-    fecha_publicacion: dt.date  # fecha local de Taiwán del reporte que la contiene
+    publicado: dt.datetime      # aceptación en EDGAR (con zona) del 6-K que la contiene
     ingreso_min: float        # miles de millones en `moneda`
     ingreso_max: float
     moneda: str               # 'USD' | 'TWD'
@@ -54,8 +56,9 @@ def sorpresa(acumulado: float, guia_ntd: float, m: int) -> float:
 
 
 def guia_vigente(guias: list[GuiaTrimestral], t0: dt.date) -> GuiaTrimestral | None:
-    previas = [g for g in guias if g.fecha_publicacion < t0]
-    return max(previas, key=lambda g: g.fecha_publicacion) if previas else None
+    apertura = dt.datetime.combine(t0, APERTURA, tzinfo=TZ_NY)
+    previas = [g for g in guias if g.publicado < apertura]
+    return max(previas, key=lambda g: g.publicado) if previas else None
 
 
 def construir_eventos(comunicados: dict[str, dict], guias: list[GuiaTrimestral]) -> list[dict]:
@@ -86,7 +89,7 @@ def construir_eventos(comunicados: dict[str, dict], guias: list[GuiaTrimestral])
                 fila["guia_trimestre"] = g.trimestre
                 gn = guia_ntd_millones(g)
                 if gn is None:
-                    motivos.append("sin_guia:moneda_TWD_o_sin_tipo_de_cambio(decision_pendiente)")
+                    motivos.append("guia_en_NTD_o_sin_tipo_de_cambio(decision_pendiente)")
                 else:
                     fila["guia_ntd"] = round(gn, 3)
         if not motivos and fila["ingreso_acumulado_trimestre_ntd"] is not None and fila["guia_ntd"]:

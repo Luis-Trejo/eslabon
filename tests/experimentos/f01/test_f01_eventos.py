@@ -6,7 +6,12 @@ import pytest
 
 from eslabon.experimentos.f01.eventos import (GuiaTrimestral, construir_eventos, guia_ntd_millones,
                                               resumen_entrenamiento, sorpresa, trimestre_de)
-from eslabon.experimentos.f01.verificacion import comparar
+from eslabon.experimentos.f01.t0 import TZ_NY
+from eslabon.experimentos.f01.verificacion import comparar, mayores_diferencias
+
+
+def et(*a):
+    return dt.datetime(*a, tzinfo=TZ_NY)
 
 
 def test_trimestre_y_mes():
@@ -24,13 +29,13 @@ def test_sorpresa_formula():
 
 
 def test_guia_ntd_punto_medio_por_tipo_de_cambio():
-    g = GuiaTrimestral("2026Q3", dt.date(2026, 7, 16), 10.0, 12.0, "USD", 30.0)
+    g = GuiaTrimestral("2026Q3", et(2026, 7, 16, 6, 0), 10.0, 12.0, "USD", 30.0)
     assert guia_ntd_millones(g) == pytest.approx(330_000.0)
-    assert guia_ntd_millones(GuiaTrimestral("2016Q1", dt.date(2016, 1, 14), 201, 204, "TWD", 32.5)) is None
+    assert guia_ntd_millones(GuiaTrimestral("2016Q1", et(2016, 1, 14, 6, 50), 201, 204, "TWD", 32.5)) is None
 
 
-G = [GuiaTrimestral("2026Q2", dt.date(2026, 4, 16), 9.0, 11.0, "USD", 30.0),
-     GuiaTrimestral("2026Q3", dt.date(2026, 7, 16), 10.0, 12.0, "USD", 30.0)]
+G = [GuiaTrimestral("2026Q2", et(2026, 4, 16, 6, 0), 9.0, 11.0, "USD", 30.0),
+     GuiaTrimestral("2026Q3", et(2026, 7, 16, 11, 45), 10.0, 12.0, "USD", 30.0)]
 
 
 def _com(ingreso, t0):
@@ -53,16 +58,19 @@ def test_construir_eventos_acumulado_y_exclusiones():
     assert ev["2026-09"]["excluido"] and ev["2026-09"]["motivo_exclusion"].startswith("sin_fecha")
 
 
-def test_guia_publicada_el_mismo_dia_no_es_vigente():
-    com = {"2026-07": _com(110_000, dt.date(2026, 7, 16))}
-    e = construir_eventos(com, G)[0]
+def test_guia_aceptada_despues_de_la_apertura_de_t0_no_es_vigente():
+    # guía Q3 aceptada 11:45 ET del 16-jul: para t0 = 16-jul (apertura 9:30) todavía rige la de Q2
+    e = construir_eventos({"2026-07": _com(110_000, dt.date(2026, 7, 16))}, G)[0]
     assert e["excluido"] and "vigente_es_de_2026Q2" in e["motivo_exclusion"]
+    # aceptada 06:00 ET (antes de abrir) sí rige ese mismo día
+    g2 = [GuiaTrimestral("2026Q3", et(2026, 7, 16, 6, 0), 10.0, 12.0, "USD", 30.0)]
+    assert not construir_eventos({"2026-07": _com(110_000, dt.date(2026, 7, 16))}, g2)[0]["excluido"]
 
 
 def test_sin_guia_y_guia_en_ntd():
     e = construir_eventos({"2016-01": _com(77_000, dt.date(2016, 2, 10))}, [])[0]
     assert e["motivo_exclusion"] == "sin_guia"
-    g_ntd = [GuiaTrimestral("2016Q1", dt.date(2016, 1, 14), 201, 204, "TWD", 32.5)]
+    g_ntd = [GuiaTrimestral("2016Q1", et(2016, 1, 14, 6, 50), 201, 204, "TWD", 32.5)]
     e2 = construir_eventos({"2016-01": _com(77_000, dt.date(2016, 2, 10))}, g_ntd)[0]
     assert e2["excluido"] and "decision_pendiente" in e2["motivo_exclusion"]
 
@@ -80,3 +88,4 @@ def test_verificacion_umbral():
     r = comparar(hist, {"2026-08": 500_000.0, "2026-09": 511_860.0})
     assert r["decision"] == "usar_solo_comunicados" and r["periodo_dif_max"] == "2026-08"
     assert comparar(hist, {})["decision"] == "sin_comparacion"
+    assert mayores_diferencias(hist, {"2026-08": 500_000.0, "2026-09": 511_860.0}, 1)[0]["periodo"] == "2026-08"

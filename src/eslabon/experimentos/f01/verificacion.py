@@ -24,6 +24,12 @@ def serie_historica_tsmc(ruta_csv: Path) -> dict[str, float]:
     return out
 
 
+def mayores_diferencias(historica: dict[str, float], comunicados: dict[str, float], n: int = 5) -> list[dict]:
+    difs = [{"periodo": p, "historica": historica[p], "comunicado": v, "dif_pct": round(100 * (historica[p] / v - 1), 4)}
+            for p, v in comunicados.items() if v and p in historica]
+    return sorted(difs, key=lambda d: -abs(d["dif_pct"]))[:n]
+
+
 def comparar(historica: dict[str, float], comunicados: dict[str, float]) -> dict:
     comunes = sorted(set(historica) & {p for p, v in comunicados.items() if v is not None})
     difs = [(p, abs(historica[p] / comunicados[p] - 1)) for p in comunes if comunicados[p]]
