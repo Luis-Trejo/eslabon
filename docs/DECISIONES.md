@@ -8,6 +8,7 @@
 
 | # | Fecha | Quién | Decisión | Por qué | Dónde |
 |---|---|---|---|---|---|
+| D-022 | 2026-10-22 | Kike | Hooks de continuidad activos en `.claude/settings.json` (`SessionStart` → `arranque.ps1`, también tras compactar; `Stop` → `recordatorio-cierre.ps1`), registro de lecciones (`docs/LECCIONES.md`) y mapa de persistencia (`docs/PERSISTENCIA.md`) con sus huecos H-1 a H-4 (resuelve P-09). Se arranca con el conocimiento existente (investigación + literatura + conocimiento del modelo verificado con fuente); lo nuevo es el modelo propio | Que el conocimiento no se degrade entre sesiones durante años | PERSISTENCIA, LECCIONES |
 | D-021 | 2026-10-22 | Kike | Aplicada la etapa 0 en AWS (bootstrap 7 + lab 31 recursos) y activada la etiqueta de costos `proyecto` (resuelve P-12). Lambda de Taiwán probada; datos locales migrados a `bronze/_migracion_local/taiwan/` | Respaldo fuera de la PC y primer pipeline en la nube | infra/README |
 | D-020 | 2026-10-22 | Agente (bajo D-018) | Delta (Taiwán): no se repiten descargas automáticas del subdominio sin `robots.txt`; lo ya bajado se conserva solo para uso personal | Respetar la intención del sitio aunque no haya regla escrita | scripts/archivar/README |
 | D-019 | 2026-10-22 | Agente (bajo D-018; **Kike puede revertir**) | Se adoptan P-01 a P-06: tesis refutables con recencia como hiperparámetro; universo point-in-time mecánico y archivo de holdings de ETFs; presupuesto de ≤ 12 familias de hipótesis/año con DSR como filtro y paper como veredicto, holdout por familia; tope de exposición por tema + interruptor de burbuja; kill-test de B en backtest antes de la capa en vivo (SPY/QQQ enteros, cierre a las 15:45); esquema de anillos núcleo / periferia / contexto | Hallazgos de severidad alta de la revisión independiente; sin ellos el método no es defendible | REVISION-INDEPENDIENTE, FUNCIONAL, PLAN |
@@ -36,7 +37,7 @@
 |---|---|---|---|
 | P-01 a P-06 | — | — | Adoptadas en D-019 |
 | P-07 | — | — | Resuelta en D-020 |
-| P-09 | Aprobar `estado/rebanadas.json` (32 entregables verificables) como plan vigente y activar los hooks de continuidad propuestos en `docs/MOTOR-DE-MEJORA.md` §5.4 (`SessionStart` que corre `scripts/estado/arranque.ps1`, también tras compactar; `Stop` no bloqueante con `recordatorio-cierre.ps1`) | MOTOR-DE-MEJORA | **Pendiente de Kike**: los hooks ejecutan scripts en cada sesión |
+| P-09 | — | — | Resuelta en D-022 (hooks); `rebanadas.json` queda como plan vigente |
 | P-11 | Sacar el rol del archivador de Taiwán de los roles que frena el presupuesto (cuesta centavos; un día sin archivar no se recupera) — recomendación del agente: **sí** | infra/README | Pendiente de Kike |
 | P-12 | — | — | Resuelta en D-021 |
 | P-10 | Topes de tokens/costo por periodo del motor de mejora (§4) | MOTOR-DE-MEJORA | Pendiente de Kike |

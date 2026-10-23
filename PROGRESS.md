@@ -21,6 +21,10 @@ probada (4 fuentes, 0 fallas), etiqueta de costos activa. Datos locales de Taiw�
 correo; correr unos días local + Lambda en paralelo y luego retirar la tarea local. Front local corriendo en
 http://127.0.0.1:5180/ (puerto configurado en `front/vite.config.ts`).
 
+**Correo de alertas (2026-10-22):** Kike pidió las alertas en **tmle0506@gmail.com**. Suscripción SNS creada a mano
+(pendiente de confirmar). Las alertas de AWS Budgets siguen en kikeaws0506 hasta el próximo apply: usar siempre
+`-var "correo_alertas=tmle0506@gmail.com"` en `terraform plan` de `infra/lab`.
+
 ## Próximo paso
 
 Al iniciar sesión, corre `powershell -NoProfile -File scripts/estado/arranque.ps1` para ver el estado. Luego: revisar el plan de Terraform de la etapa 0 (lo prepara un agente) y aplicarlo; luego subir a S3 bronze los datos

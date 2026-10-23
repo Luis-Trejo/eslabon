@@ -55,6 +55,8 @@ leer `NORTE.md` y `PROGRESS.md`.
 | Objetivo y reglas | `docs/NORTE.md` |
 | Estado y siguiente paso | `PROGRESS.md` |
 | Decisiones y propuestas | `docs/DECISIONES.md` |
+| Lecciones aprendidas (con evidencia) | `docs/LECCIONES.md` — antes de proponer algo, revisa que no contradiga una lección vigente |
+| Mapa de persistencia y huecos | `docs/PERSISTENCIA.md` |
 | Diseño funcional (rueda, escenarios A/B, modelo de conocimiento) | `docs/FUNCIONAL.md` |
 | Arquitectura vigente (nube) | `docs/ARQUITECTURA-NUBE.md` (el `ARQUITECTURA.md` v1 queda como antecedente) |
 | Fases y criterios de salida | `docs/PLAN.md` |
