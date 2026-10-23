@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClienteEslabon } from './datos';
 
 /** Una cita del Aula: qué número está en pantalla y de qué dato sale. */
@@ -8,24 +8,39 @@ export interface Cita {
   origen: string; // p. ej. "mock/riesgo.json · tema.peso"
 }
 
-interface CitasPanel {
-  panel: string;
-  citas: Cita[];
+/** Observación que el Aula precarga para la Bitácora de Kike (F14). */
+export interface BorradorBitacora {
+  observacion: string;
+  tickers: string;
+  fechaObservacion?: string;
+  /** De qué vista sale la sugerencia (queda en el texto de la nota). */
+  origen?: string;
 }
 
 interface Ctx {
   cliente: ClienteEslabon;
-  citas: CitasPanel;
-  publicarCitas: (c: CitasPanel) => void;
+  citas: Record<string, Cita[]>;
+  publicarCitas: (panel: string, citas: Cita[]) => void;
+  /** Ticker activo compartido por todas las vistas (mapa → ficha → gráfica → grafo). */
+  ticker: string;
+  setTicker: (t: string) => void;
+  /** Borrador abierto de la bitácora rápida (null = cerrada). */
+  borrador: BorradorBitacora | null;
+  anotar: (b: BorradorBitacora | null) => void;
 }
 
 const Contexto = createContext<Ctx | null>(null);
-/** Id del panel que se está pintando (lo pone App), para que las citas no se mezclen entre paneles. */
+/** Id del panel que se está pintando (lo pone App o el muro), para que las citas no se mezclen entre paneles. */
 export const PanelActivo = createContext('');
 
-export function ProveedorEslabon({ cliente, children }: { cliente: ClienteEslabon; children: ReactNode }) {
-  const [citas, publicarCitas] = useState<CitasPanel>({ panel: '', citas: [] });
-  return <Contexto.Provider value={{ cliente, citas, publicarCitas }}>{children}</Contexto.Provider>;
+export function ProveedorEslabon({ cliente, children, tickerInicial = 'NVDA' }: { cliente: ClienteEslabon; children: ReactNode; tickerInicial?: string }) {
+  const [citas, setCitas] = useState<Record<string, Cita[]>>({});
+  const [ticker, setTicker] = useState(tickerInicial);
+  const [borrador, anotar] = useState<BorradorBitacora | null>(null);
+  const publicarCitas = useCallback((panel: string, c: Cita[]) => setCitas((prev) => ({ ...prev, [panel]: c })), []);
+  return (
+    <Contexto.Provider value={{ cliente, citas, publicarCitas, ticker, setTicker, borrador, anotar }}>{children}</Contexto.Provider>
+  );
 }
 
 function useCtx(): Ctx {
@@ -35,10 +50,18 @@ function useCtx(): Ctx {
 }
 
 export const useCliente = () => useCtx().cliente;
-/** Citas publicadas por el panel indicado (vacío si el panel activo aún no publica). */
+export function useTicker(): [string, (t: string) => void] {
+  const c = useCtx();
+  return [c.ticker, c.setTicker];
+}
+export function useBitacoraRapida(): [BorradorBitacora | null, (b: BorradorBitacora | null) => void] {
+  const c = useCtx();
+  return [c.borrador, c.anotar];
+}
+
+/** Citas publicadas por el panel indicado (vacío si el panel aún no publica). */
 export function useCitasAula(panel: string): Cita[] {
-  const { citas } = useCtx();
-  return citas.panel === panel ? citas.citas : [];
+  return useCtx().citas[panel] ?? [];
 }
 
 /** Cada panel publica los números que muestra para que el Aula cite su origen. */
@@ -47,9 +70,18 @@ export function useCitas(citas: Cita[] | null) {
   const panel = useContext(PanelActivo);
   const clave = citas ? JSON.stringify(citas) : '';
   useEffect(() => {
-    publicarCitas({ panel, citas: citas ?? [] });
+    publicarCitas(panel, citas ?? []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, panel]);
+}
+
+/** Navegación entre vistas (la pone App; en el muro solo cambia el ticker activo). */
+export type Navegar = (panel: string, ticker?: string) => void;
+export const Navegacion = createContext<Navegar | null>(null);
+export function useNavegar(): Navegar {
+  const nav = useContext(Navegacion);
+  const [, setTicker] = useTicker();
+  return nav ?? ((_p, t) => t && setTicker(t));
 }
 
 export interface Estado<T> {

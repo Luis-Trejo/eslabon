@@ -1,5 +1,5 @@
 import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Kpi } from '../componentes/comunes';
+import { Caja, Carga, ChipSimulado, Kpi, TituloVista } from '../componentes/comunes';
 import { GraficaCurva } from '../componentes/graficas';
 import type { Portafolio } from '../datos/tipos';
 import { capaTxt, claseSigno, num, pct, usd, varPct } from '../lib/formato';
@@ -24,8 +24,8 @@ function Vista({ p }: { p: Portafolio }) {
 
   return (
     <>
-      <h1>Posiciones y resultado <ChipSimulado meta={p.meta} /> <span className="chip neutro">modo {p.modo} · {p.broker}</span></h1>
-      <div className="rejilla" style={{ marginBottom: 10 }}>
+      <TituloVista titulo="Posiciones y resultado"><ChipSimulado meta={p.meta} /><span className="chip neutro">modo {p.modo} · {p.broker}</span></TituloVista>
+      <div className="rejilla" style={{ marginBottom: '0.9rem' }}>
         <Kpi etiqueta="Capital (paper)" valor={usd(p.capitalUsd, 0)} sub={`efectivo ${usd(p.efectivoUsd, 0)}`} />
         <Kpi etiqueta="PnL del día" valor={usd(p.pnlDiaUsd)} clase={claseSigno(p.pnlDiaUsd)} />
         <Kpi etiqueta="PnL acumulado" valor={usd(p.pnlTotalUsd)} clase={claseSigno(p.pnlTotalUsd)} sub={`desde ${ini.t}`} />
@@ -34,15 +34,15 @@ function Vista({ p }: { p: Portafolio }) {
       <div className="rejilla">
         <Caja titulo="Cartera paper vs SPY (base 100)" clase="c6" sinRelleno>
           <div className="leyenda">
-            <span><i style={{ background: '#3987e5' }} />Cartera paper {num(fin.cartera)}</span>
-            <span><i style={{ background: '#9aa4af' }} />SPY {num(fin.spy)} (punteada)</span>
+            <span><i style={{ background: '#38e8d0' }} />Cartera paper {num(fin.cartera)}</span>
+            <span><i style={{ background: '#8fa3c2' }} />SPY {num(fin.spy)} (punteada)</span>
           </div>
           <GraficaCurva curva={p.curva} />
         </Caja>
         <Caja titulo={`Posiciones · ${p.posiciones.length}`} clase="c6" sinRelleno>
-          <div className="scroll" style={{ maxHeight: 330 }}>
+          <div className="scroll" style={{ maxHeight: '24rem' }}>
             <table className="t">
-              <thead><tr><th>Ticker</th><th>Capa</th><th className="num">Cant.</th><th className="num">Precio</th><th className="num">Peso</th><th className="num">PnL día</th><th className="num">PnL total</th></tr></thead>
+              <thead><tr><th>Ticker</th><th>Capa</th><th className="num">Cant.</th><th className="num" title="Índice base 100 mientras los datos sean simulados">Nivel</th><th className="num">Peso</th><th className="num">PnL día</th><th className="num">PnL total</th></tr></thead>
               <tbody>
                 {[...p.posiciones].sort((a, b) => b.peso - a.peso).map((x) => (
                   <tr key={x.ticker} title={`costo promedio ${num(x.costoPromedio)}`}>

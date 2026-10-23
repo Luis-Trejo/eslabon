@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus, Kpi, type Tono } from '../componentes/comunes';
+import { Caja, Carga, ChipSimulado, Estatus, Kpi, type Tono, TituloVista } from '../componentes/comunes';
 import type { ResultadoRiesgo, Senales as TSenales } from '../datos/tipos';
 import { capaTxt, fechaHoraEt, pct } from '../lib/formato';
 
@@ -23,8 +23,8 @@ function Vista({ s }: { s: TSenales }) {
 
   return (
     <>
-      <h1>Señales y decisiones <ChipSimulado meta={s.meta} /></h1>
-      <div className="rejilla" style={{ marginBottom: 10 }}>
+      <TituloVista titulo="Señales y decisiones"><ChipSimulado meta={s.meta} /></TituloVista>
+      <div className="rejilla" style={{ marginBottom: '0.9rem' }}>
         <Kpi etiqueta="Decisiones" valor={s.decisiones.length} sub="últimas 2 sesiones" />
         <Kpi etiqueta="Aprobadas" valor={n('aprobada')} clase="sube" />
         <Kpi etiqueta="Recortadas por riesgo" valor={n('recortada')} />

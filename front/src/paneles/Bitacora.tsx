@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useCitas } from '../contexto';
-import { Caja, Estatus } from '../componentes/comunes';
+import { Caja, Estatus, TituloVista } from '../componentes/comunes';
 import { agregarNota, cambiarEstado, exportar, leerNotas, type NotaBitacora } from '../bitacora/almacen';
 import { fechaHoraEt, hoyCdmx } from '../lib/formato';
 
@@ -42,7 +42,7 @@ export default function Bitacora() {
 
   return (
     <div className="bitacora">
-      <h1>Bitácora de Kike <span className="chip neutro">local · este navegador</span></h1>
+      <TituloVista titulo="Bitácora de Kike"><span className="chip neutro">local · este navegador</span><span className="sub">tus observaciones → candidatas a hipótesis (F14)</span></TituloVista>
       <div className="rejilla">
         <Caja titulo="Nueva observación" clase="c5">
           <form className="formulario" onSubmit={guardar}>

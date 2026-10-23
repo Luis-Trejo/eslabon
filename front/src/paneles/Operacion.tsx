@@ -1,5 +1,5 @@
 import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus, Kpi, type Tono } from '../componentes/comunes';
+import { Caja, Carga, ChipSimulado, Estatus, Kpi, type Tono, TituloVista } from '../componentes/comunes';
 import type { EstadoOperacion, Pipeline } from '../datos/tipos';
 import { fechaHoraEt, num, pct, usd } from '../lib/formato';
 
@@ -26,8 +26,8 @@ function Vista({ o }: { o: EstadoOperacion }) {
   const escala = g.topeUsd * g.frenoAl;
   return (
     <>
-      <h1>Datos y operación <ChipSimulado meta={o.meta} /></h1>
-      <div className="rejilla" style={{ marginBottom: 10 }}>
+      <TituloVista titulo="Datos y operación"><ChipSimulado meta={o.meta} /></TituloVista>
+      <div className="rejilla" style={{ marginBottom: '0.9rem' }}>
         <Kpi etiqueta={`Gasto ${g.mes}`} valor={usd(g.acumuladoUsd)} sub={`${pct(uso, 1)} del tope de ${usd(g.topeUsd, 0)}`} />
         <Kpi etiqueta="Pronóstico del mes" valor={usd(g.pronosticoUsd)} sub={`${pct(usoPron, 0)} del tope`} />
         <Kpi etiqueta="Pipelines" valor={`${n('ok')} ok`} sub={`${n('retrasado')} retrasado · ${n('falla')} falla · ${n('pendiente')} pendiente`} />
@@ -45,7 +45,7 @@ function Vista({ o }: { o: EstadoOperacion }) {
             <span className="v">{usd(g.acumuladoUsd)}</span>
           </div>
           <p className="nota">Marcas: alertas al {g.alertas.map((a) => pct(a, 0)).join(' / ')}; freno automático al {pct(g.frenoAl, 0)} (niega RunInstances, RunTask, Bedrock y SageMaker a roles de Eslabón). Sombra = pronóstico.</p>
-          <table className="t" style={{ marginTop: 8 }}>
+          <table className="t" style={{ marginTop: '0.6rem' }}>
             <thead><tr><th>Servicio</th><th className="num">USD</th><th className="num">% del mes</th></tr></thead>
             <tbody>
               {g.porServicio.map((s) => (

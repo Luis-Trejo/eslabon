@@ -1,35 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import cytoscape, { type Core } from 'cytoscape';
-import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus } from '../componentes/comunes';
-import type { AristaGrafo, Grafo as TGrafo, Instrumento, NodoGrafo, Universo } from '../datos/tipos';
+import { useMemo, useState } from 'react';
+import { useCitas, useDatos, useNavegar, useTicker } from '../contexto';
+import { Caja, Carga, ChipSimulado, Estatus, TituloVista } from '../componentes/comunes';
+import type { EventosDia, Grafo as TGrafo, Instrumento, Universo } from '../datos/tipos';
 import { capaTxt, claseSigno, varPct } from '../lib/formato';
-
-// Grupos de color: máximo 7 (paleta categórica validada + "otros" en gris). La etiqueta del nodo siempre se ve.
-const GRUPOS = [
-  { id: 'nube', txt: 'Nube / hiperescaladores (L01)', color: '#3987e5', capas: ['L01_nube'] },
-  { id: 'chips', txt: 'Chips: diseño, memoria, foundry, equipo (L02-L05)', color: '#d95926', capas: ['L02_diseno', 'L03_memoria', 'L04_foundry', 'L05_equipo'] },
-  { id: 'redes', txt: 'Redes y servidores (L07-L08)', color: '#199e70', capas: ['L07_redes', 'L08_servidores'] },
-  { id: 'energia', txt: 'Energía (L09)', color: '#c98500', capas: ['L09_energia'] },
-  { id: 'infra', txt: 'Red eléctrica, enfriamiento, agua, REITs (L10-L13)', color: '#d55181', capas: ['L10_red_electrica', 'L11_enfriamiento', 'L12_agua', 'L13_reits'] },
-  { id: 'privadas', txt: 'Laboratorios privados (OpenAI, Anthropic)', color: '#9085e9', capas: ['PRIVADA'] },
-  { id: 'otros', txt: 'Otros / no cotiza / sin nombre', color: '#6b7580', capas: [] as string[] },
-];
-const grupoDe = (capa: string) => GRUPOS.find((g) => g.capas.includes(capa)) ?? GRUPOS[GRUPOS.length - 1];
+import { GRUPOS } from '../lib/visual';
+import { GrafoCadena, type Seleccion } from '../vistas/GrafoCadena';
 
 export default function Grafo() {
   const grafo = useDatos((c) => c.grafo());
   const universo = useDatos((c) => c.universo());
-  return <Carga estado={grafo}>{(g) => <Vista g={g} u={universo.datos} />}</Carga>;
+  const eventos = useDatos((c) => c.eventos());
+  return <Carga estado={grafo}>{(g) => <Vista g={g} u={universo.datos} ev={eventos.datos} />}</Carga>;
 }
 
-function Vista({ g, u }: { g: TGrafo; u: Universo | null }) {
+function Vista({ g, u, ev }: { g: TGrafo; u: Universo | null; ev: EventosDia | null }) {
+  const [, setTicker] = useTicker();
+  const navegar = useNavegar();
   const [corte, setCorte] = useState('2026-10-21');
   const [soloE, setSoloE] = useState(false);
   const [tipo, setTipo] = useState('todos');
-  const [sel, setSel] = useState<{ nodo?: string; arista?: string }>({});
-  const contenedor = useRef<HTMLDivElement>(null);
-  const cyRef = useRef<Core | null>(null);
+  const [eventoId, setEventoId] = useState('');
+  const [sel, setSel] = useState<Seleccion>({});
 
   const porTicker = useMemo(() => new Map<string, Instrumento>((u?.instrumentos ?? []).map((i) => [i.ticker, i])), [u]);
   const tipos = useMemo(() => [...new Set(g.aristas.map((a) => a.tipo))].sort(), [g]);
@@ -37,44 +28,17 @@ function Vista({ g, u }: { g: TGrafo; u: Universo | null }) {
     () => g.aristas.filter((a) => a.fecha <= corte && (!soloE || a.etiqueta.startsWith('E')) && (tipo === 'todos' || a.tipo === tipo)),
     [g, corte, soloE, tipo],
   );
-  const nodosVisibles = useMemo(() => {
-    const ids = new Set(visibles.flatMap((a) => [a.origen, a.destino]));
-    return g.nodos.filter((n) => ids.has(n.id));
-  }, [g, visibles]);
-  const pegados = nodosVisibles.filter((n) => Math.abs(porTicker.get(n.id)?.variacionPct ?? 0) >= 3);
+  const evento = ev?.eventos.find((e) => e.id === eventoId) ?? null;
+  const nodosVisibles = new Set(visibles.flatMap((a) => [a.origen, a.destino]));
+  const pegados = [...nodosVisibles].filter((id) => Math.abs(porTicker.get(id)?.variacionPct ?? 0) >= 3);
 
-  useEffect(() => {
-    if (!contenedor.current) return;
-    const cy = cytoscape({
-      container: contenedor.current,
-      elements: [
-        ...nodosVisibles.map((n: NodoGrafo) => {
-          const v = porTicker.get(n.id)?.variacionPct ?? null;
-          return { data: { id: n.id, label: v == null ? n.etiqueta : `${n.etiqueta}\n${varPct(v, 1)}`, color: grupoDe(n.capa).color, pego: v != null && Math.abs(v) >= 3 ? 1 : 0 } };
-        }),
-        ...visibles.map((a: AristaGrafo) => ({ data: { id: a.id, source: a.origen, target: a.destino, nv: a.etiqueta.startsWith('E') ? 0 : 1, label: a.tipoTexto } })),
-      ],
-      style: [
-        { selector: 'node', style: { 'background-color': 'data(color)', label: 'data(label)', color: '#d6dbe1', 'font-size': 9, 'font-family': 'Consolas, monospace', 'text-wrap': 'wrap', 'text-valign': 'bottom', 'text-margin-y': 3, width: 14, height: 14, 'border-width': 2, 'border-color': '#12151a' } },
-        { selector: 'node[pego = 1]', style: { 'border-color': '#fab219', 'border-width': 3, width: 20, height: 20 } },
-        { selector: 'edge', style: { width: 1.5, 'line-color': '#3a4552', 'target-arrow-color': '#3a4552', 'target-arrow-shape': 'triangle', 'arrow-scale': 0.8, 'curve-style': 'bezier' } },
-        { selector: 'edge[nv = 1]', style: { 'line-style': 'dashed' } },
-        { selector: ':selected', style: { 'line-color': '#3987e5', 'target-arrow-color': '#3987e5', 'border-color': '#fff', label: 'data(label)', 'font-size': 9, color: '#9cc6ff' } },
-      ],
-      layout: { name: 'cose', animate: false, randomize: false, nodeRepulsion: () => 9000, idealEdgeLength: () => 70, padding: 20 } as cytoscape.LayoutOptions,
-      wheelSensitivity: 0.3,
-      minZoom: 0.3,
-      maxZoom: 3,
-    });
-    cy.on('tap', 'node', (e) => setSel({ nodo: e.target.id() }));
-    cy.on('tap', 'edge', (e) => setSel({ arista: e.target.id() }));
-    cy.on('tap', (e) => e.target === cy && setSel({}));
-    cyRef.current = cy;
-    return () => {
-      cy.destroy();
-      cyRef.current = null;
-    };
-  }, [nodosVisibles, visibles, porTicker]);
+  const seleccionar = (s: Seleccion) => {
+    setSel(s);
+    if (s.nodo) {
+      setEventoId('');
+      if (porTicker.get(s.nodo)?.precio != null) setTicker(s.nodo);
+    }
+  };
 
   const aristaSel = sel.arista ? g.aristas.find((a) => a.id === sel.arista) : undefined;
   const nodoSel = sel.nodo ? g.nodos.find((n) => n.id === sel.nodo) : undefined;
@@ -84,13 +48,18 @@ function Vista({ g, u }: { g: TGrafo; u: Universo | null }) {
   useCitas([
     { etiqueta: 'Aristas visibles', valor: `${visibles.length} de ${g.aristas.length}`, origen: `${g.meta.origen} · aristas[] con fecha ≤ ${corte} (investigacion/12 §C.3)` },
     { etiqueta: 'Con documento oficial (E)', valor: String(nE), origen: `${g.meta.origen} · aristas[].etiqueta empieza con "E"` },
-    { etiqueta: 'Nodos donde "pegó" hoy (|var| ≥ 3 %)', valor: pegados.map((n) => n.id).join(', ') || 'ninguno', origen: 'mock/universo.json · variacionPct (SINTÉTICO)' },
+    { etiqueta: 'Nodos donde "pegó" hoy (|var| ≥ 3 %)', valor: pegados.join(', ') || 'ninguno', origen: 'mock/universo.json · variacionPct (SINTÉTICO)' },
+    ...(nodoSel ? [{ etiqueta: `Cadena de ${nodoSel.id}`, valor: `${visibles.filter((a) => a.destino === nodoSel.id).length} proveedores directos · ${visibles.filter((a) => a.origen === nodoSel.id).length} clientes directos`, origen: 'aristas visibles (predecesores = aguas arriba, sucesores = aguas abajo)' }] : []),
+    ...(evento ? [{ etiqueta: 'Evento resaltado', valor: evento.titulo, origen: `mock/eventos.json · ${evento.id} (SIMULADO)` }] : []),
     ...(aristaSel ? [{ etiqueta: `Arista fila ${aristaSel.fila}`, valor: `${aristaSel.origen} → ${aristaSel.destino}`, origen: `investigacion/12 §C.3 fila ${aristaSel.fila}, fuente ${aristaSel.fuente}` }] : []),
   ]);
 
   return (
     <>
-      <h1>Grafo de la cadena <ChipSimulado meta={g.meta} /></h1>
+      <TituloVista titulo="Grafo de la cadena">
+        <ChipSimulado meta={g.meta} />
+        <span className="sub">columnas por capa · la flecha va de quien vende a quien compra</span>
+      </TituloVista>
       <div className="filtros">
         <label>
           ¿qué se sabía al día?{' '}
@@ -103,17 +72,27 @@ function Vista({ g, u }: { g: TGrafo; u: Universo | null }) {
             {tipos.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
+        <label>
+          propagación del evento{' '}
+          <select value={eventoId} onChange={(e) => { setEventoId(e.target.value); setSel({}); }} aria-label="Evento a resaltar">
+            <option value="">ninguno</option>
+            {ev?.eventos.map((e) => <option key={e.id} value={e.id}>{e.sesion} · {e.ticker}</option>)}
+          </select>
+        </label>
         <label><input type="checkbox" checked={soloE} onChange={(e) => setSoloE(e.target.checked)} /> solo con documento oficial (E)</label>
-        <span className="tenue">sentido de la flecha = quien vende → quien compra · punteada = NV (prensa o memoria) · borde ámbar = |var. día| ≥ 3 %</span>
       </div>
       <div className="rejilla">
-        <Caja titulo={`Grafo · ${nodosVisibles.length} nodos · ${visibles.length} aristas`} clase="c8" sinRelleno>
-          <div ref={contenedor} className="grafo" role="img" aria-label="Grafo de la cadena de la IA" />
+        <Caja titulo={`Grafo · ${nodosVisibles.size} nodos · ${visibles.length} aristas`} clase="c9" sinRelleno>
+          <GrafoCadena g={g} porTicker={porTicker} aristas={visibles} seleccion={sel} alSeleccionar={seleccionar} evento={evento} />
           <div className="leyenda">
             {GRUPOS.map((gr) => <span key={gr.id}><i className="punto" style={{ background: gr.color }} />{gr.txt}</span>)}
+            <span><i style={{ background: '#38bdf8' }} />aguas arriba (proveedores)</span>
+            <span><i style={{ background: '#38e8d0' }} />aguas abajo (clientes)</span>
+            <span><i style={{ background: '#f5b544' }} />propagación / |var| ≥ 3 %</span>
+            <span className="tenue">punteada = NV · cuadro = no cotiza · rueda = zoom · arrastra = mover</span>
           </div>
         </Caja>
-        <div className="c4" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+        <div className="c3 pila">
           <Caja titulo="Detalle" clase="detalle">
             {aristaSel ? (
               <dl>
@@ -127,33 +106,40 @@ function Vista({ g, u }: { g: TGrafo; u: Universo | null }) {
             ) : nodoSel ? (
               <>
                 <dl>
-                  <dt>nodo</dt><dd><b>{nodoSel.etiqueta}</b></dd>
+                  <dt>nodo</dt><dd><b>{nodoSel.etiqueta}</b>{porTicker.get(nodoSel.id)?.precio != null && <> · <button className="vinculo" onClick={() => navegar('ficha', nodoSel.id)}>ver ficha</button></>}</dd>
                   <dt>capa</dt><dd>{capaTxt(nodoSel.capa)}</dd>
                   <dt>anillo</dt><dd>{nodoSel.anillo}</dd>
                   <dt>var. día</dt><dd className={claseSigno(porTicker.get(nodoSel.id)?.variacionPct)}>{varPct(porTicker.get(nodoSel.id)?.variacionPct ?? null)}</dd>
                 </dl>
-                <table className="t" style={{ marginTop: 8 }}>
-                  <thead><tr><th>#</th><th>Arista</th><th>Tipo</th><th>Evid.</th></tr></thead>
+                <table className="t" style={{ marginTop: '0.6rem' }}>
+                  <thead><tr><th>#</th><th>Arista</th><th>Tipo</th><th>Ev.</th></tr></thead>
                   <tbody>
                     {aristasNodo.map((a) => (
-                      <tr key={a.id} onClick={() => setSel({ arista: a.id })} style={{ cursor: 'pointer' }}>
-                        <td className="tenue">{a.fila}</td><td>{a.origen} → {a.destino}</td><td>{a.tipoTexto}</td><td>{a.etiqueta}</td>
+                      <tr key={a.id} onClick={() => setSel({ nodo: sel.nodo, arista: a.id })} style={{ cursor: 'pointer' }}>
+                        <td className="tenue">{a.fila}</td><td>{a.origen} → {a.destino}</td><td>{a.tipoTexto}</td><td>{a.etiqueta.startsWith('E') ? 'E' : 'NV'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </>
+            ) : evento ? (
+              <>
+                <p style={{ marginTop: 0 }}><b>{evento.titulo}</b></p>
+                <ul className="lista-mini">
+                  {evento.reacciones.map((r) => <li key={r.ticker}><b>{r.ticker}</b> <span className={claseSigno(r.variacionPct)}>{varPct(r.variacionPct)}</span> <span className="tenue">{r.relacion}</span></li>)}
+                </ul>
+              </>
             ) : (
-              <p className="tenue">Toca un nodo o una arista.</p>
+              <p className="tenue">Toca un nodo (resalta su cadena arriba y abajo), una arista, o elige un evento para ver su propagación.</p>
             )}
           </Caja>
           <Caja titulo="Aristas visibles" sinRelleno>
-            <div className="scroll" style={{ maxHeight: 330 }}>
+            <div className="scroll" style={{ maxHeight: '24rem' }}>
               <table className="t">
                 <thead><tr><th>#</th><th>Origen → destino</th><th>Fecha</th><th>Ev.</th></tr></thead>
                 <tbody>
                   {[...visibles].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((a) => (
-                    <tr key={a.id} className={a.id === sel.arista ? 'sel' : ''} onClick={() => { setSel({ arista: a.id }); cyRef.current?.$(`#${a.id}`).select(); }} style={{ cursor: 'pointer' }} title={a.que}>
+                    <tr key={a.id} className={a.id === sel.arista ? 'sel' : ''} onClick={() => setSel({ arista: a.id })} style={{ cursor: 'pointer' }} title={a.que}>
                       <td className="tenue">{a.fila}</td><td>{a.origen} → {a.destino}</td><td className="tenue">{a.fecha}</td><td>{a.etiqueta.startsWith('E') ? 'E' : 'NV'}</td>
                     </tr>
                   ))}

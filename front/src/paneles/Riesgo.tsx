@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCitas, useCliente, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus, Kpi, Medidor } from '../componentes/comunes';
+import { Caja, Carga, ChipSimulado, Estatus, Kpi, Medidor, TituloVista } from '../componentes/comunes';
 import type { EstadoKillSwitch, EstadoRiesgo, EventoRiesgo } from '../datos/tipos';
 import { capaTxt, fechaHoraEt, num, pct } from '../lib/formato';
 
@@ -47,8 +47,8 @@ function Vista({ r }: { r: EstadoRiesgo }) {
 
   return (
     <>
-      <h1>Riesgo <ChipSimulado meta={r.meta} /></h1>
-      <div className="rejilla" style={{ marginBottom: 10 }}>
+      <TituloVista titulo="Riesgo"><ChipSimulado meta={r.meta} /></TituloVista>
+      <div className="rejilla" style={{ marginBottom: '0.9rem' }}>
         <Kpi etiqueta="Resultado del día" valor={pct(r.perdidaDiaPct, 2)} clase={r.perdidaDiaPct < 0 ? 'baja' : 'sube'} sub={`tope ${pct(-r.topes.perdidaDiaria, 0)} → kill switch`} />
         <Kpi etiqueta="Drawdown actual" valor={pct(r.drawdownPct, 2)} sub={`máx. ${pct(r.drawdownMaxPct, 2)} · pausa ${pct(-r.topes.drawdownPausa, 0)} · fin ${pct(-r.topes.drawdownFin, 0)}`} />
         <Kpi etiqueta="Correlación 60 d vs SMH" valor={num(r.correlacionVsSmh)} clase={corrExcede ? 'baja' : ''} sub={corrExcede ? '■ arriba del tope 0.85: se rechaza lo que la empeore' : 'tope 0.85'} />

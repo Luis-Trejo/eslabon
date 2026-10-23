@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus } from '../componentes/comunes';
+import { useCitas, useDatos, useNavegar, useTicker } from '../contexto';
+import { Caja, Carga, ChipSimulado, Estatus, TituloVista } from '../componentes/comunes';
 import { GraficaVelas } from '../componentes/graficas';
 import type { Anillo, Instrumento, Universo } from '../datos/tipos';
-import { capaTxt, claseSigno, num, varPct } from '../lib/formato';
+import { capaTxt, claseSigno, nivel, unidadTxt, varPct } from '../lib/formato';
 
 const ANILLOS: { id: Anillo | 'todos'; txt: string }[] = [
   { id: 'todos', txt: 'Todos' },
@@ -24,7 +24,8 @@ function Vista({ u }: { u: Universo }) {
   const [capa, setCapa] = useState('todas');
   const [texto, setTexto] = useState('');
   const [orden, setOrden] = useState<Orden>('capa');
-  const [sel, setSel] = useState('SPY');
+  const [sel, setSel] = useTicker();
+  const navegar = useNavegar();
 
   const capas = useMemo(() => [...new Set(u.instrumentos.map((i) => i.capa))].sort(), [u]);
   const filtrados = useMemo(() => {
@@ -65,7 +66,7 @@ function Vista({ u }: { u: Universo }) {
     { etiqueta: 'Núcleo / periferia / contexto', valor: `${conteo('nucleo')} / ${conteo('periferia')} / ${conteo('contexto')}`, origen: `${u.meta.origen} · instrumentos[].anillo (FUNCIONAL §6.5)` },
     ...(instSel
       ? [
-          { etiqueta: `Precio ${sel}`, valor: num(instSel.precio), origen: `${u.meta.origen} · ${sel}.precio = último cierre de mock/velas/${sel}.json (SINTÉTICO)` },
+          { etiqueta: `Nivel ${sel}`, valor: nivel(instSel.precio, u.unidadPrecio), origen: `${u.meta.origen} · ${sel}.precio = último cierre de mock/velas/${sel}.json (${unidadTxt(u.unidadPrecio)})` },
           { etiqueta: `Variación ${sel}`, valor: varPct(instSel.variacionPct), origen: `(cierre ${u.sesion} − cierre previo) / cierre previo, mock/velas/${sel}.json` },
         ]
       : []),
@@ -73,7 +74,7 @@ function Vista({ u }: { u: Universo }) {
 
   return (
     <>
-      <h1>Mercado <ChipSimulado meta={u.meta} /> <span className="tenue" style={{ fontSize: 12 }}>sesión {u.sesion}</span></h1>
+      <TituloVista titulo="Mercado"><ChipSimulado meta={u.meta} /><span className="sub">sesión {u.sesion} · niveles en {unidadTxt(u.unidadPrecio)}</span></TituloVista>
       <div className="filtros">
         <div className="seg-btn" role="group" aria-label="Anillo">
           {ANILLOS.map((a) => (
@@ -101,10 +102,10 @@ function Vista({ u }: { u: Universo }) {
       </div>
       <div className="rejilla">
         <Caja titulo={`Universo · ${filtrados.length}`} clase="c5" sinRelleno>
-          <div className="scroll" style={{ maxHeight: 640 }}>
+          <div className="scroll" style={{ maxHeight: '46rem' }}>
             <table className="t">
               <thead>
-                <tr><th>Ticker</th><th>Capa</th><th>Pri</th><th className="num">Precio</th><th className="num">Var. día</th><th>SIC</th></tr>
+                <tr><th>Ticker</th><th>Capa</th><th>Pri</th><th className="num">Nivel</th><th className="num">Var. día</th><th>SIC</th></tr>
               </thead>
               <tbody>
                 {filtrados.map((i) => (
@@ -112,7 +113,7 @@ function Vista({ u }: { u: Universo }) {
                     <td><b>{i.ticker}</b></td>
                     <td className="seg">{capaTxt(i.capa)}</td>
                     <td className="tenue">{i.prioridad}</td>
-                    <td className="num">{num(i.precio)}</td>
+                    <td className="num">{nivel(i.precio, u.unidadPrecio)}</td>
                     <td className={`num ${claseSigno(i.variacionPct)}`}>{varPct(i.variacionPct)}</td>
                     <td className="tenue">{i.sicMx}</td>
                   </tr>
@@ -121,22 +122,23 @@ function Vista({ u }: { u: Universo }) {
             </table>
           </div>
         </Caja>
-        <div className="c7" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+        <div className="c7" style={{ display: 'grid', gap: '0.9rem', alignContent: 'start' }}>
           <Caja
             titulo={instSel ? `${instSel.ticker} · ${instSel.nombre}` : sel}
             extra={instSel && (
-              <span style={{ display: 'flex', gap: 6 }}>
+              <span style={{ display: 'flex', gap: '0.4rem' }}>
                 <Estatus tono={instSel.anillo === 'nucleo' ? 'bien' : instSel.anillo === 'contexto' ? 'neutro' : 'aviso'}>{instSel.anillo}</Estatus>
                 <ChipSimulado meta={velas.datos?.meta} />
+                <button className="btn chico primario" onClick={() => navegar('ficha', sel)}>ver ficha</button>
               </span>
             )}
             sinRelleno
           >
-            <Carga estado={velas}>{(s) => <GraficaVelas velas={s.velas} titulo={s.ticker} />}</Carga>
-            {instSel && <p className="nota" style={{ padding: '0 10px 8px' }}>{capaTxt(instSel.capa)} · {instSel.prioridad} · liquidez {instSel.liquidez} · {instSel.nota}</p>}
+            <Carga estado={velas}>{(s) => <GraficaVelas velas={s.velas} titulo={s.ticker} unidad={s.unidad} />}</Carga>
+            {instSel && <p className="nota" style={{ padding: '0 0.9rem 0.6rem' }}>{capaTxt(instSel.capa)} · {instSel.prioridad} · liquidez {instSel.liquidez} · {instSel.nota}</p>}
           </Caja>
           <Caja titulo="Variación media por capa (sin contexto)" sinRelleno>
-            <div className="scroll" style={{ maxHeight: 260 }}>
+            <div className="scroll" style={{ maxHeight: '20rem' }}>
               <table className="t">
                 <thead><tr><th>Capa</th><th className="num">N</th><th className="num">Suben</th><th className="num">Var. media</th></tr></thead>
                 <tbody>

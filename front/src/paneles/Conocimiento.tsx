@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useCitas, useDatos } from '../contexto';
-import { Caja, Carga, ChipSimulado, Estatus } from '../componentes/comunes';
+import { Caja, Carga, ChipSimulado, Estatus, TituloVista } from '../componentes/comunes';
 import type { ConsultaConocimiento, ResultadoConocimiento } from '../datos/tipos';
 import { fechaHoraEt } from '../lib/formato';
 
@@ -23,7 +23,7 @@ export default function Conocimiento() {
 
   return (
     <>
-      <h1>Conocimiento <ChipSimulado meta={r.datos?.meta} /></h1>
+      <TituloVista titulo="Conocimiento"><ChipSimulado meta={r.datos?.meta} /><span className="sub">¿qué se sabía de X el día T?</span></TituloVista>
       <form className="filtros" onSubmit={enviar} role="search">
         <label>¿qué se sabía de</label>
         <input type="search" value={borrador.texto} onChange={(e) => setBorrador({ ...borrador, texto: e.target.value })} placeholder="ticker, empresa o tema" aria-label="Qué (X)" />

@@ -3,17 +3,29 @@ import type { Estado } from '../contexto';
 import type { Meta } from '../datos/tipos';
 import { pct } from '../lib/formato';
 
-export function Caja({ titulo, extra, children, clase = '', sinRelleno = false }: {
+export function Caja({ titulo, extra, children, clase = '', sinRelleno = false, alEnfocar }: {
   titulo: ReactNode; extra?: ReactNode; children: ReactNode; clase?: string; sinRelleno?: boolean;
+  /** En el muro: avisa que Kike está mirando este panel (el Aula guía lo explica). */
+  alEnfocar?: () => void;
 }) {
   return (
-    <section className={`caja ${clase}`}>
+    <section className={`caja ${clase}`} onPointerEnter={alEnfocar} onFocus={alEnfocar}>
       <header>
-        <span>{titulo}</span>
-        {extra}
+        <span className="tit">{titulo}</span>
+        {extra && <span className="extra">{extra}</span>}
       </header>
       <div className={`contenido ${sinRelleno ? 'sin-relleno' : ''}`}>{children}</div>
     </section>
+  );
+}
+
+/** Encabezado de vista: título HUD + chips. */
+export function TituloVista({ titulo, children }: { titulo: string; children?: ReactNode }) {
+  return (
+    <div className="titulo-vista">
+      <h1>{titulo}</h1>
+      {children}
+    </div>
   );
 }
 
