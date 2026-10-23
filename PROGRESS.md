@@ -28,7 +28,7 @@
 
 ## Próximo paso
 
-F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); con D-028 quedan 22 de 24 familias. Ritmo
+F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); van 2 familias (sin tope desde D-029; todo intento cuenta). Ritmo
 (D-028): vigía diario + ronda lunes/miércoles/viernes + ejecución en fin de semana; **falta automatizarlo** (hoy la
 mesa corre solo cuando hay una sesión de Claude Code abierta). Pendiente técnico: subir
 los 4 registros de `data/f01/registro_intentos.jsonl` al registro en S3 (`registry/intentos/`, rol de backtest).
