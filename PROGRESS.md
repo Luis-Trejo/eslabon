@@ -37,8 +37,9 @@ Lambdas reempaquetadas solo porque el zip incluye `mesa/` y `experimentos/`; con
 políticas se releen con el mismo contenido). Kike corre `terraform -chdir=infra/lab apply tfplan-programaciones`;
 al día siguiente se cuadra que silver llegue a la última sesión en ambas fuentes. Carril de fuentes (D-029)
 **integrado en main** (`4ecb404`): Tiingo pre-2016 y conector FRED/ALFRED con vintages, silver `macro_diaria`,
-cuadres `scripts/cuadres/{pre2016,fred}.py` (sin correr: faltan datos). Orden: (1) Kike aplica `tfplan-programaciones`
-(NO generar otro plan antes); (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
+cuadres `scripts/cuadres/{pre2016,fred}.py` (sin correr: faltan datos). Orden: (1) ✔ 2026-10-23 13:26 CDMX Kike aplicó
+`tfplan-programaciones` (7 cambios = 3 schedules ENABLED + 4 Lambdas; los 2 permisos resultaron sin cambio real);
+**2026-10-24: cuadrar que silver llegue a 2026-10-23 en ambas fuentes**; (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
