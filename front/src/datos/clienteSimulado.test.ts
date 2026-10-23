@@ -159,3 +159,47 @@ describe('Selección de cliente y ClienteApi', () => {
     await expect(api.cambiarKillSwitch(true, 'x')).rejects.toBeInstanceOf(NoImplementado);
   });
 });
+
+describe('Correcciones de la revisión (precios y laboratorio)', () => {
+  it('las series simuladas son índice base 100, nunca precio en USD', async () => {
+    const c = cliente();
+    const [u, s] = await Promise.all([c.universo(), c.velas('SPY')]);
+    expect(u.unidadPrecio).toBe('indice_base100');
+    expect(s.unidad).toBe('indice_base100');
+    expect(s.baseFecha).toBe(s.velas[0].t);
+    // la primera vela arranca cerca de 100 (el cierre previo vale 100)
+    expect(Math.abs(s.velas[0].c - 100)).toBeLessThan(10);
+    expect(s.velas.length).toBeGreaterThanOrEqual(252); // alcanza para 52 semanas
+  });
+
+  it('ninguna hipótesis sin corrida real trae Sharpe, DSR, PBO ni veredicto inventados', async () => {
+    const l = await cliente().laboratorio();
+    for (const h of l.hipotesis) {
+      if (h.corrida) continue;
+      expect(h.sharpeObservado).toBeNull();
+      expect(h.dsr).toBeNull();
+      expect(h.pbo).toBeNull();
+      expect(h.veredicto).toBe('sin corrida');
+    }
+  });
+
+  it('los eventos del día cuadran con las velas y sus aristas existen en el grafo', async () => {
+    const c = cliente();
+    const [ev, u, g] = await Promise.all([c.eventos(), c.universo(), c.grafo()]);
+    const aristas = new Set(g.aristas.map((a) => a.id));
+    const hoy = ev.eventos.filter((e) => e.sesion === u.sesion);
+    expect(hoy.length).toBeGreaterThan(0);
+    for (const e of hoy) {
+      const origen = e.reacciones.find((r) => r.ticker === e.ticker)!;
+      expect(origen.variacionPct).toBe(u.instrumentos.find((i) => i.ticker === e.ticker)!.variacionPct);
+      for (const r of e.reacciones) if (r.aristaId) expect(aristas.has(r.aristaId)).toBe(true);
+      expect(e.etiqueta).toBe('SIMULADO');
+    }
+  });
+
+  it('los índices por capa están alineados con las fechas', async () => {
+    const m = await cliente().capas();
+    expect(m.capas.length).toBeGreaterThanOrEqual(14);
+    for (const c of m.capas) expect(c.serie).toHaveLength(m.fechas.length);
+  });
+});

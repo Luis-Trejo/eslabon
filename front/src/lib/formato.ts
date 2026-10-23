@@ -41,3 +41,18 @@ export const NOMBRE_CAPA: Record<string, string> = {
   ETF_semis: 'ETF semis', ETF_red: 'ETF red eléctrica', ETF_contexto: 'ETF contexto',
 };
 export const capaTxt = (c: string) => NOMBRE_CAPA[c] ?? c;
+
+/**
+ * Nivel de precio con su unidad visible. Con datos SIMULADOS es un índice base 100 ("112.40 idx"); con datos reales,
+ * USD. Nunca se muestra un índice sin la marca "idx", para que no se confunda con un precio.
+ */
+export function nivel(x: number | null | undefined, unidad: 'indice_base100' | 'usd' = 'indice_base100', dec = 2): string {
+  if (x == null || !Number.isFinite(x)) return '—';
+  return unidad === 'usd' ? `${nf(dec).format(x)} USD` : `${nf(dec).format(x)} idx`;
+}
+
+export const unidadTxt = (unidad: 'indice_base100' | 'usd' = 'indice_base100') =>
+  unidad === 'usd' ? 'precio en USD' : 'índice base 100 (simulado, no es precio en USD)';
+
+/** Multiplicador corto: 1.8 → "1.8×". */
+export const veces = (x: number | null | undefined, dec = 1) => (x == null || !Number.isFinite(x) ? '—' : `${nf(dec).format(x)}×`);

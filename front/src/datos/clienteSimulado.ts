@@ -6,7 +6,9 @@ import type {
   EstadoOperacion,
   EstadoRiesgo,
   Grafo,
+  EventosDia,
   Laboratorio,
+  MercadoCapas,
   Meta,
   Portafolio,
   ResultadoConocimiento,
@@ -130,6 +132,14 @@ export class ClienteSimulado implements ClienteEslabon {
 
   laboratorio() {
     return this.obtener<Laboratorio>('laboratorio.json');
+  }
+
+  capas() {
+    return this.obtener<MercadoCapas>('capas.json');
+  }
+
+  eventos() {
+    return this.obtener<EventosDia>('eventos.json');
   }
 
   operacion() {

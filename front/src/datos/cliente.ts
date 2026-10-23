@@ -4,7 +4,9 @@ import type {
   EstadoOperacion,
   EstadoRiesgo,
   Grafo,
+  EventosDia,
   Laboratorio,
+  MercadoCapas,
   Portafolio,
   ResultadoConocimiento,
   Senales,
@@ -30,6 +32,10 @@ export interface ClienteEslabon {
   posiciones(): Promise<Portafolio>;
   riesgo(): Promise<EstadoRiesgo>;
   laboratorio(): Promise<Laboratorio>;
+  /** Índices por capa (correlación, mapa de calor por capa). */
+  capas(): Promise<MercadoCapas>;
+  /** Eventos del día y recientes, con las empresas que reaccionaron y por qué camino. */
+  eventos(): Promise<EventosDia>;
   operacion(): Promise<EstadoOperacion>;
   buscarConocimiento(consulta: ConsultaConocimiento): Promise<ResultadoConocimiento>;
 

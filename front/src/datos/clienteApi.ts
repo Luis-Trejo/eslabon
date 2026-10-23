@@ -5,7 +5,9 @@ import type {
   EstadoOperacion,
   EstadoRiesgo,
   Grafo,
+  EventosDia,
   Laboratorio,
+  MercadoCapas,
   Portafolio,
   ResultadoConocimiento,
   Senales,
@@ -61,6 +63,14 @@ export class ClienteApi implements ClienteEslabon {
   /** GET /laboratorio */
   laboratorio(): Promise<Laboratorio> {
     return Promise.reject(new NoImplementado('GET /laboratorio'));
+  }
+  /** GET /capas?desde=AAAA-MM-DD (índices por capa calculados en gold) */
+  capas(): Promise<MercadoCapas> {
+    return Promise.reject(new NoImplementado('GET /capas'));
+  }
+  /** GET /eventos?sesion=AAAA-MM-DD (kn_events + reacción medida contra el mercado y la capa) */
+  eventos(): Promise<EventosDia> {
+    return Promise.reject(new NoImplementado('GET /eventos'));
   }
   /** GET /operacion (Step Functions, ops, Cost Explorer) */
   operacion(): Promise<EstadoOperacion> {

@@ -5,7 +5,9 @@
 // - Universo: docs/universo-ia-v0.csv (184 tickers) + anillos de FUNCIONAL §6.5.
 // - Grafo: aristas semilla de docs/investigacion/12-ecosistema-ia.md §C.3 (transcritas abajo).
 // - Todo lo demás (precios, velas, señales, posiciones, riesgo, laboratorio, gasto) es SINTÉTICO:
-//   determinista (semilla fija) y marcado con meta.simulado = true. Los precios NO son reales.
+//   determinista (semilla fija) y marcado con meta.simulado = true. Los precios NO son reales:
+//   cada serie es un ÍNDICE BASE 100 (= 100 en su primera sesión), no un precio en USD. Así nadie
+//   confunde "SPY 277" con el precio real (que ronda otra cifra). Con datos reales, ClienteApi trae USD.
 // Sin red ni dependencias: solo Node.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +20,7 @@ const RAIZ = join(FRONT, '..');
 const SALIDA = join(FRONT, 'public', 'mock');
 const SESION = '2026-10-21'; // última sesión simulada (miércoles)
 const GENERADO = '2026-10-21T23:00:00-04:00';
-const N_SESIONES = 160;
+const N_SESIONES = 300; // 52 semanas (252) + margen para la media de 200
 
 const meta = (origen, nota) => ({
   simulado: true,
@@ -60,7 +62,10 @@ const isoEt = (fecha, hora) => `${fecha}T${hora}${desfaseEt(fecha)}`;
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
 // ---------- calendario sintético (días hábiles menos feriados NYSE 2026 del rango) ----------
-const FERIADOS = new Set(['2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07']);
+const FERIADOS = new Set([
+  '2025-09-01', '2025-11-27', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03',
+  '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07',
+]);
 function sesionesHasta(fin, n) {
   const out = [];
   const d = new Date(`${fin}T12:00:00Z`);
@@ -106,38 +111,108 @@ const PERFIL = {
   ESPACIO: [1.5, 0.3],
 };
 const VOL_TAMANO = { mega: 0.016, large: 0.021, mid: 0.028, small: 0.036, ETF: 0.011 };
-const PRECIO_TAMANO = { mega: [180, 700], large: [70, 320], mid: [25, 140], small: [4, 40], ETF: [30, 560] };
-// capas que "reciben" el evento sintético del último día (dónde pegó la noticia simulada)
-const CHOQUE_ULTIMO_DIA = { L04_foundry: 0.035, L02_diseno: 0.022, L05_equipo: 0.028, L03_memoria: 0.03 };
+const VOLUMEN_TAMANO = { mega: 2.5e7, large: 9e6, mid: 2.5e6, small: 9e5, ETF: 6e6 };
+
+// ---------- eventos SIMULADOS (qué movió hoy y días previos) ----------
+// Cada evento mete un choque al retorno de ciertos tickers o capas en su sesión, para que las velas, la variación del
+// día, el mapa de calor y "Qué movió hoy" cuenten la misma historia. Todo es INVENTADO para diseñar la UI.
+const ULTIMA = SESIONES.length - 1;
+const idxSesion = (f) => SESIONES.indexOf(f);
+const EVENTOS = [
+  {
+    id: 'ev-1021-tsm', sesion: SESION, hora: '06:00:00', ticker: 'TSM', tipo: 'resultados',
+    titulo: 'TSMC reporta el 3T26 y sube su guía de capex (SIMULADO)',
+    resumen: 'Ingresos y margen arriba de lo esperado; guía de capex 2027 más alta. Cifras inventadas para la UI.',
+    choqueTicker: { TSM: 0.055 }, choqueCapa: { L04_foundry: 0.03, L02_diseno: 0.02, L05_equipo: 0.026, L03_memoria: 0.028 },
+  },
+  {
+    id: 'ev-1021-ceg', sesion: SESION, hora: '07:30:00', ticker: 'CEG', tipo: 'comunicado',
+    titulo: 'Constellation amplía un acuerdo de energía con un hiperescalador (SIMULADO)',
+    resumen: 'Comunicado de ampliación de un PPA nuclear. Texto y cifras inventados.',
+    choqueTicker: { CEG: 0.045, VST: 0.018, TLN: 0.021 }, choqueCapa: {},
+  },
+  {
+    id: 'ev-1021-crwv', sesion: SESION, hora: '16:10:00', ticker: 'CRWV', tipo: '8-K',
+    titulo: 'CoreWeave: 8-K con contrato de nube ampliado (SIMULADO)',
+    resumen: '8-K tras el cierre con un contrato ampliado de capacidad. El movimiento del día es previo (SIMULADO).',
+    choqueTicker: { CRWV: 0.07, NBIS: 0.026, IREN: 0.022 }, choqueCapa: {},
+  },
+  {
+    id: 'ev-1021-smci', sesion: SESION, hora: '09:05:00', ticker: 'SMCI', tipo: 'aviso regulatorio',
+    titulo: 'Super Micro avisa retraso en su 10-Q (SIMULADO)',
+    resumen: 'Aviso de presentación tardía (NT 10-Q). Inventado para la UI.',
+    choqueTicker: { SMCI: -0.085, DELL: -0.012 }, choqueCapa: {},
+  },
+  {
+    id: 'ev-1016-vrt', sesion: '2026-10-16', hora: '06:30:00', ticker: 'VRT', tipo: 'resultados',
+    titulo: 'Vertiv: pedidos récord en enfriamiento líquido (SIMULADO)', resumen: 'Cartera de pedidos al alza. Inventado.',
+    choqueTicker: { VRT: 0.06, MOD: 0.03, ETN: 0.012 }, choqueCapa: {},
+  },
+  {
+    id: 'ev-1014-mu', sesion: '2026-10-14', hora: '16:05:00', ticker: 'MU', tipo: 'comunicado',
+    titulo: 'Micron sube precios de HBM para 2027 (SIMULADO)', resumen: 'Comunicado de precios. Inventado.',
+    choqueTicker: { MU: 0.045, WDC: 0.015, STX: 0.012 }, choqueCapa: {},
+  },
+  {
+    id: 'ev-1009-nvda', sesion: '2026-10-09', hora: '13:00:00', ticker: 'NVDA', tipo: 'conferencia',
+    titulo: 'NVIDIA en conferencia de inversionistas (SIMULADO)', resumen: 'Comentarios de demanda. Inventado.',
+    choqueTicker: { NVDA: 0.032 }, choqueCapa: {},
+  },
+].map((e) => ({ ...e, idx: idxSesion(e.sesion) }));
+
+function choqueDe(ticker, capa, i) {
+  let x = 0;
+  for (const e of EVENTOS) {
+    if (e.idx !== i) continue;
+    x += e.choqueTicker[ticker] ?? 0;
+    if (!(ticker in e.choqueTicker)) x += e.choqueCapa[capa] ?? 0;
+    // Los ETF de semis llevan una parte del choque de sus capas (si no, SMH bajaría el día que suben los chips).
+    if (capa === 'ETF' && /^(SMH|SOXX|SOXQ|PSI|XSD)$/.test(ticker)) {
+      const semis = ['L02_diseno', 'L03_memoria', 'L04_foundry', 'L05_equipo'].map((c) => e.choqueCapa[c] ?? 0);
+      x += 0.8 * (semis.reduce((s, y) => s + y, 0) / semis.length) + 0.1 * (e.choqueTicker.TSM ?? 0) + 0.15 * (e.choqueTicker.NVDA ?? 0);
+    }
+    if (capa === 'ETF' && /^(XLU|VPU|URA|NLR)$/.test(ticker)) x += 0.2 * (e.choqueTicker.CEG ?? 0);
+  }
+  return x;
+}
 
 const rndMercado = mulberry32(hash('mercado'));
 const rndIa = mulberry32(hash('factor-ia'));
 const fMercado = SESIONES.map(() => 0.0004 + 0.008 * normal(rndMercado));
 const fIa = SESIONES.map(() => 0.0006 + 0.008 * normal(rndIa));
 
+/** Velas SINTÉTICAS como índice base 100: el cierre previo a la primera sesión vale 100. */
 function generarVelas(ticker, capa, tamano, desde = 0) {
   const rnd = mulberry32(hash(ticker));
   const [b, bi] = PERFIL[capa] ?? [1, 0.3];
   const etfIa = capa === 'ETF' && /SMH|SOXX|SOXQ|PSI|XSD|AIQ|ARTY|CHAT|BOTZ|AIPO|DTCR|RACK/.test(ticker);
   const betaIa = etfIa ? 0.9 : capa === 'ETF' && ticker === 'SPY' ? 0 : bi;
   const vol = VOL_TAMANO[tamano] ?? 0.02;
-  const [pmin, pmax] = PRECIO_TAMANO[tamano] ?? [20, 200];
-  let c = pmin + (pmax - pmin) * rnd();
+  const volBase = VOLUMEN_TAMANO[tamano] ?? 3e6;
+  let c = 100;
   const velas = [];
   for (let i = desde; i < SESIONES.length; i++) {
-    let ret = b * fMercado[i] + betaIa * fIa[i] + vol * 0.8 * normal(rnd);
-    if (i === SESIONES.length - 1 && CHOQUE_ULTIMO_DIA[capa]) ret += CHOQUE_ULTIMO_DIA[capa];
-    if (ticker === 'TSM' && i === SESIONES.length - 1) ret += 0.02;
+    const choque = choqueDe(ticker, capa, i);
+    const ret = b * fMercado[i] + betaIa * fIa[i] + vol * 0.8 * normal(rnd) + choque;
     const o = c * (1 + 0.004 * normal(rnd));
     const cierre = Math.max(0.5, c * (1 + ret));
     const h = Math.max(o, cierre) * (1 + Math.abs(0.006 * normal(rnd)));
     const l = Math.min(o, cierre) * (1 - Math.abs(0.006 * normal(rnd)));
-    const v = Math.round((tamano === 'small' ? 8e5 : tamano === 'mid' ? 2e6 : 9e6) * (0.6 + rnd()));
+    // volumen: más alto los días de movimiento grande o de evento (como en el mercado real)
+    const sorpresa = 1 + Math.min(3, Math.abs(ret) / (vol * 1.2)) * 0.45 + (choque !== 0 ? 1.4 : 0);
+    const v = Math.round(volBase * (0.65 + 0.7 * rnd()) * sorpresa);
     velas.push({ t: SESIONES[i], o: r2(o), h: r2(h), l: r2(l), c: r2(cierre), v });
     c = cierre;
   }
   return velas;
 }
+
+// ETF de referencia por capa: contra él se mide la fuerza relativa en la ficha y la gráfica.
+const ETF_CAPA = {
+  L01_nube: 'QQQ', L02_diseno: 'SMH', L03_memoria: 'SMH', L04_foundry: 'SMH', L05_equipo: 'SMH', L06_materiales: 'SMH',
+  L07_redes: 'SMH', L08_servidores: 'DTCR', L09_energia: 'XLU', L10_red_electrica: 'GRID', L11_enfriamiento: 'DTCR',
+  L12_agua: 'PHO', L13_reits: 'SRVR', L14_software: 'IGV', L14_perdedores: 'IGV', ETF: 'SPY', ESPACIO: 'SPY',
+};
 
 rmSync(SALIDA, { recursive: true, force: true });
 mkdirSync(join(SALIDA, 'velas'), { recursive: true });
@@ -162,6 +237,7 @@ const instrumentos = csv.map((f) => {
     precio: ult,
     variacionPct: r2(((ult - prev) / prev) * 100),
     rol: anillo === 'contexto' ? 'control' : anillo === 'nucleo' ? 'operable' : 'observado',
+    etfReferencia: ETF_CAPA[f.capa] === f.ticker ? 'SPY' : (ETF_CAPA[f.capa] ?? 'SPY'),
   };
 });
 
@@ -174,23 +250,50 @@ velasPor.SPCX = generarVelas('SPCX', 'ESPACIO', 'large', idxSpcx);
     ticker: 'SPCX', nombre: 'SpaceX', capa: 'ESPACIO', anillo: 'periferia', prioridad: '-', sicMx: 'por verificar',
     liquidez: 'por verificar', nota: 'cotiza desde 2026-06-12 (CLAUDE.md regla 5); periferia lateral: se observa, no se opera',
     precio: v.at(-1).c, variacionPct: r2(((v.at(-1).c - v.at(-2).c) / v.at(-2).c) * 100), rol: 'observado',
+    etfReferencia: 'SPY',
   });
 }
 for (const [ticker, nombre] of [['OPENAI', 'OpenAI (privada)'], ['ANTHROPIC', 'Anthropic (privada)']]) {
   instrumentos.push({
     ticker, nombre, capa: 'PRIVADA', anillo: 'periferia', prioridad: '-', sicMx: 'no cotiza', liquidez: '-',
     nota: 'nodo observado sin precio; sus eventos llegan por comunicados y 8-K/6-K de contrapartes',
-    precio: null, variacionPct: null, rol: 'observado',
+    precio: null, variacionPct: null, rol: 'observado', etfReferencia: null,
   });
 }
 
 for (const [t, velas] of Object.entries(velasPor)) {
-  escribir(`velas/${t}.json`, { meta: meta(`velas/${t}.json`, 'Velas SINTÉTICAS (paseo aleatorio con factores); no son precios reales.'), ticker: t, velas });
+  escribir(`velas/${t}.json`, {
+    meta: meta(`velas/${t}.json`, 'Velas SINTÉTICAS (paseo aleatorio con factores) como ÍNDICE BASE 100; no son precios reales en USD.'),
+    ticker: t,
+    unidad: 'indice_base100',
+    baseFecha: velas[0].t,
+    velas,
+  });
 }
 escribir('universo.json', {
-  meta: meta('universo.json', 'Universo real de docs/universo-ia-v0.csv (con sesgo de selección, FUNCIONAL §6.4); precios y variaciones SINTÉTICOS.'),
+  meta: meta('universo.json', 'Universo real de docs/universo-ia-v0.csv (con sesgo de selección, FUNCIONAL §6.4); niveles como ÍNDICE BASE 100 y variaciones SINTÉTICOS.'),
   sesion: SESION,
+  unidadPrecio: 'indice_base100',
   instrumentos,
+});
+
+// ---------- capas: índice equiponderado por capa (para correlación y mapa) ----------
+const CAPAS_INDICE = Object.keys(PERFIL).filter((c) => c.startsWith('L'));
+const indiceCapas = CAPAS_INDICE.map((capa) => {
+  const miembros = instrumentos.filter((i) => i.capa === capa && i.anillo !== 'contexto' && velasPor[i.ticker]?.length === SESIONES.length);
+  let nivel = 100;
+  const serie = [100];
+  for (let k = 1; k < SESIONES.length; k++) {
+    const r = miembros.reduce((s, m) => s + (velasPor[m.ticker][k].c / velasPor[m.ticker][k - 1].c - 1), 0) / Math.max(1, miembros.length);
+    nivel *= 1 + r;
+    serie.push(r2(nivel));
+  }
+  return { id: capa, n: miembros.length, etf: ETF_CAPA[capa], serie };
+});
+escribir('capas.json', {
+  meta: meta('capas.json', 'Índices equiponderados por capa (base 100) calculados sobre las velas SINTÉTICAS; sin el anillo de contexto.'),
+  fechas: SESIONES,
+  capas: indiceCapas,
 });
 
 // ---------- grafo (investigacion/12 §C.3; sentido = quien vende -> quien compra) ----------
@@ -270,6 +373,58 @@ escribir('grafo.json', {
   meta: meta('grafo.json', 'Aristas transcritas de docs/investigacion/12-ecosistema-ia.md §C.3 (E = documento oficial; NV = prensa o memoria). Lista curada con sesgo de selección: solo hacia adelante.'),
   nodos: [...nodos.values()],
   aristas,
+});
+
+// ---------- eventos y su propagación (qué movió hoy) ----------
+const varDia = (t, i) => {
+  const v = velasPor[t];
+  if (!v) return null;
+  const k = v.findIndex((x) => x.t === SESIONES[i]);
+  return k > 0 ? r2((v[k].c / v[k - 1].c - 1) * 100) : null;
+};
+const eventos = EVENTOS.map((e) => {
+  const reacciones = [];
+  const ya = new Set();
+  const agregar = (ticker, relacion, aristaId = null) => {
+    if (ya.has(ticker) || !velasPor[ticker]) return;
+    ya.add(ticker);
+    reacciones.push({ ticker, capa: porTicker[ticker]?.capa ?? '-', variacionPct: varDia(ticker, e.idx), relacion, aristaId });
+  };
+  agregar(e.ticker, 'origen del evento');
+  for (const t of Object.keys(e.choqueTicker)) {
+    if (t === e.ticker) continue;
+    agregar(t, porTicker[t]?.capa === porTicker[e.ticker]?.capa ? 'misma capa (simpatía)' : 'contraparte o competidor');
+  }
+  for (const a of aristas.filter((x) => (x.origen === e.ticker || x.destino === e.ticker) && x.fecha <= e.sesion)) {
+    const otro = a.origen === e.ticker ? a.destino : a.origen;
+    agregar(otro, `arista fila ${a.fila}: ${a.origen} → ${a.destino} (${a.tipoTexto})`, a.id);
+  }
+  for (const capa of Object.keys(e.choqueCapa)) {
+    const miembros = instrumentos
+      .filter((i) => i.capa === capa && i.anillo !== 'contexto' && velasPor[i.ticker])
+      .map((i) => ({ t: i.ticker, v: varDia(i.ticker, e.idx) ?? 0 }))
+      .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
+      .slice(0, 4);
+    for (const m of miembros) agregar(m.t, `misma cadena (${capa})`);
+  }
+  const etf = ETF_CAPA[porTicker[e.ticker]?.capa];
+  if (etf) agregar(etf, 'ETF de la capa');
+  // Rezagados: misma capa del origen que casi no se movieron. Es lo que un humano ve rápido y el modelo debe probar.
+  const capasMira = new Set([porTicker[e.ticker]?.capa, ...Object.keys(e.choqueCapa)]);
+  const rezagados = instrumentos
+    .filter((i) => capasMira.has(i.capa) && i.anillo !== 'contexto' && !ya.has(i.ticker) && velasPor[i.ticker])
+    .map((i) => ({ ticker: i.ticker, capa: i.capa, variacionPct: varDia(i.ticker, e.idx) }))
+    .filter((x) => x.variacionPct != null && Math.abs(x.variacionPct) < 0.8)
+    .slice(0, 6);
+  return {
+    id: e.id, sesion: e.sesion, publicado: isoEt(e.sesion, e.hora), ticker: e.ticker, tipo: e.tipo,
+    titulo: e.titulo, resumen: e.resumen, etiqueta: 'SIMULADO', reacciones, rezagados,
+  };
+}).sort((a, b) => b.publicado.localeCompare(a.publicado));
+escribir('eventos.json', {
+  meta: meta('eventos.json', 'Eventos INVENTADOS para diseñar "Qué movió hoy"; sus choques están metidos en las velas sintéticas para que todo cuadre. Las aristas que usan sí vienen de investigacion/12 §C.3.'),
+  sesion: SESION,
+  eventos,
 });
 
 // ---------- posiciones paper + curva vs SPY ----------
@@ -385,8 +540,32 @@ const D = (id, momento, hipotesis, ticker, accion, obj, fin, resultado, porque, 
 });
 const M1 = '2026-10-21T22:45:00-04:00';
 const M0 = '2026-10-20T22:45:00-04:00';
+// Marcas sobre las velas: cruces de media 50/200 calculados sobre la serie SINTÉTICA (lo que haría una regla tipo
+// TREND-MA) + las decisiones de las dos últimas sesiones. Sirven para diseñar los marcadores; no son señales reales.
+const sma = (arr, n, i) => (i + 1 < n ? null : arr.slice(i + 1 - n, i + 1).reduce((s, x) => s + x, 0) / n);
+const marcas = [];
+for (const inst of instrumentos) {
+  if (inst.anillo === 'periferia' || !velasPor[inst.ticker]) continue;
+  const v = velasPor[inst.ticker];
+  const cierres = v.map((x) => x.c);
+  let previo = null;
+  for (let i = 200; i < v.length - 2; i++) {
+    const a = sma(cierres, 50, i);
+    const b = sma(cierres, 200, i);
+    if (a == null || b == null) continue;
+    const arriba = a > b;
+    if (previo != null && arriba !== previo) {
+      marcas.push({
+        ticker: inst.ticker, t: v[i].t, hipotesis: 'TREND-MA', accion: arriba ? 'subir' : 'bajar', resultado: 'aprobada',
+        texto: arriba ? 'Media 50 cruza arriba de la 200 (serie sintética)' : 'Media 50 cruza abajo de la 200 (serie sintética)',
+      });
+    }
+    previo = arriba;
+  }
+}
 escribir('senales.json', {
   meta: meta('senales.json', 'Decisiones SIMULADAS del escenario A (decisión 22:45 ET, gestor 22:50 ET). Ninguna orden se envió: hoy no hay paper corriendo.'),
+  marcas,
   decisiones: [
     D('d-1021-01', M1, 'TREND-MA', 'SMH', 'subir', 0.18, 0.16, 'recortada', 'Tendencia 200 d positiva y momento 12-1 en el tercil alto.', ['tope por capa ETF_semis (25 %): 18.00% -> 16.00%']),
     D('d-1021-02', M1, 'TREND-MA', 'NVDA', 'subir', 0.07, 0.05, 'recortada', 'Momento 12-1 alto; señal de tendencia vigente.', ['tope por posición (acción individual 5 %): 7.00% -> 5.00%']),
@@ -403,18 +582,30 @@ escribir('senales.json', {
 });
 
 // ---------- laboratorio ----------
+// Ninguna hipótesis tiene corrida real registrada todavía: Sharpe, DSR, PBO y veredicto van en null / "sin corrida".
+// N (intentos) y T (sesiones) son valores DE EJEMPLO para que la UI calcule la vara del "Sharpe mínimo por suerte".
+const H = (id, familia, enunciado, escenario, estado, intentos, observaciones, nota, alcance, conSesgoSeleccion = false) => ({
+  id, familia, enunciado, escenario, estado, veredicto: 'sin corrida', corrida: null, intentos, sharpeObservado: null,
+  observaciones, dsr: null, pbo: null, conSesgoSeleccion, nota, tickers: alcance.tickers ?? [], capas: alcance.capas ?? [],
+});
 escribir('laboratorio.json', {
-  meta: meta('laboratorio.json', 'Registro de experimentos SIMULADO: hipótesis reales de FUNCIONAL §6 y PLAN, cifras inventadas para la UI. Veredictos = propuestas; solo Kike cierra una familia.'),
+  meta: meta('laboratorio.json', 'Registro de experimentos SIMULADO: hipótesis reales de FUNCIONAL §6 y PLAN. NINGUNA tiene corrida real: Sharpe, DSR, PBO y veredicto quedan "sin corrida". N y T son de ejemplo para calcular la vara de la suerte.'),
   familiasAbiertasAnio: 3,
   presupuestoFamiliasAnio: 12,
   hipotesis: [
-    { id: 'TREND-MA', familia: 'trend multi-activo', enunciado: 'Trend de ETFs multi-activo con costos supera a SPY ajustado por riesgo fuera de muestra.', escenario: 'A', estado: 'validacion', veredicto: 'iterar', intentos: 14, sharpeObservado: 0.71, observaciones: 2520, dsr: 0.62, pbo: 0.31, conSesgoSeleccion: false, nota: 'Rebanada 1. Sharpe neto de costos; walk-forward 2016-2026.' },
-    { id: 'H-ID1', familia: 'intradía última media hora', enunciado: 'El retorno 9:30-15:30 predice la última media hora de SPY/QQQ (acciones enteras, salida CLS 15:45).', escenario: 'B', estado: 'backtest', veredicto: 'sin veredicto', intentos: 6, sharpeObservado: 0.38, observaciones: 2500, dsr: 0.21, pbo: 0.48, conSesgoSeleccion: false, nota: 'Kill-test de B (rebanada 2): muere si t < 3 neto.' },
-    { id: 'H-IA5', familia: 'interruptor de burbuja', enunciado: 'Reducir exposición a semis tras > 100 % en 2 años mejora máxima caída y Sharpe.', escenario: 'transversal', estado: 'backtest', veredicto: 'sin veredicto', intentos: 3, sharpeObservado: 0.44, observaciones: 6300, dsr: 0.55, pbo: null, conSesgoSeleccion: false, nota: 'Filtro de riesgo vivo desde el día 1 con parámetros de la literatura.' },
-    { id: 'H-IA1', familia: 'venta mensual TSMC', enunciado: 'La aceleración de la venta mensual de TSMC (6-K) predice el CAR +1…+5 de TSM y L4/L1.', escenario: 'A', estado: 'pre-registro', veredicto: 'sin veredicto', intentos: 0, sharpeObservado: null, observaciones: 0, dsr: null, pbo: null, conSesgoSeleccion: false, nota: '≈ 320 eventos desde 1999. Pre-registro antes de tocar datos.' },
-    { id: 'H-REG', familia: 'régimen era IA', enunciado: 'Modelo entrenado 2023-2026 supera al de 2010-2026 en ≥ 3 de 5 métricas con Bonferroni.', escenario: 'transversal', estado: 'pendiente', veredicto: 'sin veredicto', intentos: 0, sharpeObservado: null, observaciones: 0, dsr: null, pbo: null, conSesgoSeleccion: false, nota: 'Acompaña a todas las familias (FUNCIONAL §6.3).' },
-    { id: 'H-IA3', familia: 'líder → seguidores', enunciado: 'El retorno de NVDA/TSM en t predice t+1…t+5 de nodos chicos con arista vigente.', escenario: 'A', estado: 'pendiente', veredicto: 'sin veredicto', intentos: 0, sharpeObservado: null, observaciones: 0, dsr: null, pbo: null, conSesgoSeleccion: true, nota: 'Solo hacia adelante (paper): universo curado con sesgo de selección.' },
-    { id: 'ROT-SECT', familia: 'rotación sectorial', enunciado: 'Rotación mensual entre ETFs sectoriales por momento relativo.', escenario: 'A', estado: 'archivada', veredicto: 'archivar', intentos: 9, sharpeObservado: 0.29, observaciones: 2520, dsr: 0.08, pbo: 0.71, conSesgoSeleccion: false, nota: 'Ejemplo de archivada: no supera el Sharpe mínimo por suerte.' },
+    H('TREND-MA', 'trend multi-activo', 'Trend de ETFs multi-activo con costos supera a SPY ajustado por riesgo fuera de muestra.', 'A', 'backtest', 14, 2520,
+      'Rebanada 1. El código de C1 existe (src/eslabon/estrategias); falta registrar una corrida con datos reales.',
+      { tickers: ['SPY', 'QQQ', 'SMH', 'SOXX', 'GRID', 'XLU', 'NVDA', 'TSM', 'VRT', 'CEG', 'MU', 'ETN', 'ANET', 'AMD', 'AAOI'] }),
+    H('H-ID1', 'intradía última media hora', 'El retorno 9:30-15:30 predice la última media hora de SPY/QQQ (acciones enteras, salida CLS 15:45).', 'B', 'pre-registro', 6, 2500,
+      'Kill-test de B (rebanada 2): muere si t < 3 neto.', { tickers: ['SPY', 'QQQ'] }),
+    H('H-IA5', 'interruptor de burbuja', 'Reducir exposición a semis tras > 100 % en 2 años mejora máxima caída y Sharpe.', 'transversal', 'pre-registro', 3, 6300,
+      'Filtro de riesgo vivo desde el día 1 con parámetros de la literatura.', { tickers: ['SMH', 'SOXX'], capas: ['L02_diseno', 'L03_memoria', 'L04_foundry', 'L05_equipo'] }),
+    H('H-IA1', 'venta mensual TSMC', 'La aceleración de la venta mensual de TSMC (6-K) predice el CAR +1…+5 de TSM y L4/L1.', 'A', 'pre-registro', 0, 0,
+      '≈ 320 eventos desde 1999. Pre-registro antes de tocar datos.', { tickers: ['TSM'], capas: ['L04_foundry', 'L01_nube'] }),
+    H('H-REG', 'régimen era IA', 'Modelo entrenado 2023-2026 supera al de 2010-2026 en ≥ 3 de 5 métricas con Bonferroni.', 'transversal', 'pendiente', 0, 0,
+      'Acompaña a todas las familias (FUNCIONAL §6.3).', { capas: CAPAS_INDICE }),
+    H('H-IA3', 'líder → seguidores', 'El retorno de NVDA/TSM en t predice t+1…t+5 de nodos chicos con arista vigente.', 'A', 'pendiente', 0, 0,
+      'Solo hacia adelante (paper): universo curado con sesgo de selección.', { tickers: ['NVDA', 'TSM', ...new Set(aristas.flatMap((a) => [a.origen, a.destino]).filter((t) => porTicker[t]?.precio))] }, true),
   ],
 });
 

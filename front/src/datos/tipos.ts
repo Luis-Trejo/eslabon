@@ -19,6 +19,12 @@ export interface ConMeta {
   meta: Meta;
 }
 
+/**
+ * Unidad de los niveles de precio. Mientras no haya datos reales, las series SIMULADAS son un índice base 100
+ * (100 = primera sesión de la serie) para que nadie confunda un nivel inventado con el precio real en USD.
+ */
+export type UnidadPrecio = 'indice_base100' | 'usd';
+
 export interface Instrumento {
   ticker: string;
   nombre: string;
@@ -28,16 +34,19 @@ export interface Instrumento {
   sicMx: string;
   liquidez: string;
   nota: string;
-  /** Último cierre sintético; null para privadas (sin precio). */
+  /** Último cierre (en `Universo.unidadPrecio`); null para privadas (sin precio). */
   precio: number | null;
   /** Variación del día en %; null si no hay precio. */
   variacionPct: number | null;
   /** Rol en las pruebas (contexto = control/benchmark). */
   rol?: 'control' | 'operable' | 'observado';
+  /** ETF contra el que se mide la fuerza relativa de su capa (SMH para chips, XLU para energía…). */
+  etfReferencia?: string | null;
 }
 
 export interface Universo extends ConMeta {
   sesion: string; // AAAA-MM-DD de la última sesión
+  unidadPrecio: UnidadPrecio;
   instrumentos: Instrumento[];
 }
 
@@ -53,6 +62,9 @@ export interface Vela {
 
 export interface SerieVelas extends ConMeta {
   ticker: string;
+  unidad: UnidadPrecio;
+  /** Fecha en la que el índice vale 100 (solo si unidad = indice_base100). */
+  baseFecha?: string;
   velas: Vela[];
 }
 
@@ -112,8 +124,20 @@ export interface Decision {
   motivosRiesgo: string[];
 }
 
+/** Marca sobre las velas: una señal o decisión del modelo en una fecha. */
+export interface MarcaSenal {
+  ticker: string;
+  t: string; // AAAA-MM-DD
+  hipotesis: string;
+  accion: Decision['accion'];
+  resultado: ResultadoRiesgo;
+  texto: string;
+}
+
 export interface Senales extends ConMeta {
   decisiones: Decision[];
+  /** Señales históricas para pintar sobre las velas. */
+  marcas: MarcaSenal[];
 }
 
 export interface Posicion {
@@ -197,7 +221,10 @@ export interface Hipotesis {
   enunciado: string;
   escenario: 'A' | 'B' | 'transversal';
   estado: 'pre-registro' | 'backtest' | 'validacion' | 'paper' | 'archivada' | 'pendiente';
-  veredicto: 'archivar' | 'iterar' | 'pasar a paper' | 'sin veredicto';
+  /** 'sin corrida' = todavía no hay una corrida real registrada: no hay Sharpe, DSR, PBO ni veredicto que mostrar. */
+  veredicto: 'archivar' | 'iterar' | 'pasar a paper' | 'sin veredicto' | 'sin corrida';
+  /** Corrida real registrada (null = ninguna). */
+  corrida: { id: string; fecha: string } | null;
   intentos: number;
   sharpeObservado: number | null; // anual
   observaciones: number; // sesiones en la muestra fuera de muestra
@@ -205,6 +232,9 @@ export interface Hipotesis {
   pbo: number | null; // probabilidad 0-1
   conSesgoSeleccion: boolean;
   nota: string;
+  /** Alcance: tickers y capas que usa la hipótesis (para la ficha de empresa). */
+  tickers: string[];
+  capas: string[];
 }
 
 export interface Laboratorio extends ConMeta {
@@ -265,4 +295,45 @@ export interface ResultadoConocimiento extends ConMeta {
   consulta: ConsultaConocimiento;
   documentos: Documento[];
   excluidosPorFecha: number;
+}
+
+/** Índice equiponderado por capa (base 100), para correlación y comparación entre capas. */
+export interface IndiceCapa {
+  id: string;
+  n: number;
+  etf: string;
+  serie: number[]; // alineada con MercadoCapas.fechas
+}
+
+export interface MercadoCapas extends ConMeta {
+  fechas: string[];
+  capas: IndiceCapa[];
+}
+
+/** Cómo reaccionó un ticker a un evento y por qué camino le llegó. */
+export interface Reaccion {
+  ticker: string;
+  capa: string;
+  variacionPct: number | null;
+  relacion: string; // "origen del evento", "arista fila 1: CEG → MSFT (energía)", "misma capa (simpatía)"…
+  aristaId: string | null;
+}
+
+export interface EventoMercado {
+  id: string;
+  sesion: string;
+  publicado: string; // ISO con zona
+  ticker: string;
+  tipo: string;
+  titulo: string;
+  resumen: string;
+  etiqueta: 'EVIDENCIA' | 'NO VERIFICADO' | 'SIMULADO';
+  reacciones: Reaccion[];
+  /** Misma capa que casi no se movió: candidatos a reaccionar tarde (o a no reaccionar). */
+  rezagados: { ticker: string; capa: string; variacionPct: number | null }[];
+}
+
+export interface EventosDia extends ConMeta {
+  sesion: string;
+  eventos: EventoMercado[];
 }
