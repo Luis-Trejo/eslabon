@@ -23,11 +23,13 @@
   `hipotesis/candidatas/2026-10-23/`). Subagentes de Claude en `.claude/agents/`. Gemini fuera del v0 (P-13).
   Suite: 183 pruebas en verde.
 
+- **Ronda 1 de la mesa hecha** (2026-10-23): 3 tarjetas → escéptico descartó 2 y pidió reformular 1 (ventas de
+  TSMC como sorpresa). Tarjeta para Kike en `hipotesis/candidatas/2026-10-23/TARJETA-KIKE.md`.
+
 ## Próximo paso
 
-Primera ronda completa de la mesa con un paquete real (resumen de silver de la semana): analista-semis,
-analista-cuant, macro (Astra) → escéptico (Fable) → tarjeta para Kike. Luego: primera corrida real de C1 sobre
-silver y plan para prender las programaciones diarias.
+Kike decide la tarjeta de la ronda 1 (pre-registro sí/no). Luego: primera corrida real de C1 sobre silver y plan
+para prender las programaciones diarias (silver tiene datos solo hasta 2026-10-21).
 
 ## Plan nocturno (2026-10-22)
 
@@ -47,6 +49,9 @@ silver y plan para prender las programaciones diarias.
 | 9 | Conector de holdings de ETFs (universo point-in-time) si los términos lo permiten | Pendiente |
 
 ## Done
+
+- 2026-10-23 · Ronda 1 de la mesa (semis, cuant, macro Astra, escéptico Fable) sobre el paquete semanal de silver
+  (`scripts/mesa/paquete_semanal.py`); lecciones L-016 y L-017.
 
 - 2026-10-23 · Mesa de analistas v0 por suscripciones (D-024): Codex CLI + Astra, subagentes de Claude, esquema de
   tarjeta, tope diario; investigación `docs/investigacion/16-clis-suscripciones.md`. Bedrock descartado (cuotas en 0).

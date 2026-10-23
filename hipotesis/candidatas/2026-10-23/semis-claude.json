@@ -1,0 +1,97 @@
+{
+  "analista": "semis-claude",
+  "proveedor": "anthropic",
+  "modelo": "claude-sonnet-5-5",
+  "fecha": "2026-10-23",
+  "tarjetas": [
+    {
+      "id": "2026-10-23-semis-claude-1",
+      "hipotesis": "Cuando el ingreso mensual de TSMC acelera o se sostiene (variacion anual de 3 meses movil >= su mediana de 24 meses) y aun asi el rendimiento a 21 dias de SOXX queda por debajo del de SPY, el rendimiento relativo SOXX-SPY de los 21 dias de bolsa siguientes a la fecha de disponibilidad del dato es positivo; si el dato mensual no tiene poder predictivo sobre ese rendimiento relativo, la hipotesis es falsa.",
+      "mecanismo": "El ingreso mensual de TSMC es una lectura fisica y casi sin revision de la demanda de obleas avanzadas (AI) y llega ~10 dias despues del cierre del mes; el precio de los semis a 1 mes se mueve mas por flujos, apalancamiento y miedo a capex de hiperescaladores que por pedidos ya facturados. Si la demanda facturada sigue firme mientras el sector cae, el descuento deberia cerrarse parcialmente cuando el dato confirma la demanda. Contra-mecanismo: el mercado ya descuenta el ingreso mensual de TSMC (guia trimestral publica), asi que la sorpresa informativa puede ser casi nula.",
+      "evidencia": [
+        {
+          "afirmacion": "TSMC reporto ingresos de septiembre 2026 de ~NT$511,860 millones: -0.6% mensual y +54.6% anual; acumulado ene-sep NT$3,898.73 miles de millones, +41.1% anual.",
+          "fuente": "https://pr.tsmc.com/english/news/3343",
+          "fecha": "2026-10-08",
+          "tipo": "EVIDENCIA"
+        },
+        {
+          "afirmacion": "Serie TSMC en el archivo propio: jul-2026 467,580; ago 514,806; sep 511,857 (millones TWD); 3T26 = 1,494,243 millones. Dato de fuente IR 'serie_historica' (puede traer correcciones, no point-in-time); available_at conservador = plazo legal dia 10-15.",
+          "fuente": "data/archivo/taiwan/ir/ingresos_mensuales_15.csv (filas 2330, 2026-07 a 2026-09)",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "Divergencia actual en precios: 1 mes al 2026-10-21 TSM -4.4%, NVDA -3.0%, SOXX -10.9%, SMH -8.4%, SPY -0.0%; mediana L05_equipo -13.2% y L03_memoria -16.6%.",
+          "fuente": "data/mesa/paquetes/2026-10-21-semanal.md (silver.barras_diarias, Alpaca SIP)",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "No se encontro cobertura confiable de octubre 2026 que explique la caida de memoria y equipo; la busqueda web solo dio episodios de junio-julio 2026 (p. ej. caida de SK hynix y KOSPI el 2026-07-29 por resultado bajo consenso, fatiga de gasto en IA y temor a sobreoferta de memoria por CXMT). Es cobertura de terceros, no fuente primaria, y es otro episodio.",
+          "fuente": "https://www.heygotrade.com/en/news/sk-hynix-record-profit-miss-chip-selloff-kospi/",
+          "fecha": "2026-07-29",
+          "tipo": "NO_VERIFICADO"
+        },
+        {
+          "afirmacion": "Los ingresos mensuales de Taiwan como senal adelantada para semis de EE. UU. es una idea conocida; no verifique literatura especifica de memoria.",
+          "fuente": "",
+          "fecha": "",
+          "tipo": "NO_VERIFICADO"
+        }
+      ],
+      "universo": "Senal: ingreso mensual de TSMC (2330) y, como robustez, agregado de TSMC+MediaTek+Wistron+Hon Hai+Delta+GUC+Inventec+Accton del CSV de 8 empresas. Objetivo: SOXX y SMH contra SPY (ETFs, no acciones sueltas, para reducir sesgo de seleccion L-010).",
+      "horizonte": "21 dias de bolsa (tambien 10 y 42 como sensibilidad, sin elegir despues el mejor) contados desde el cierre del dia de available_at.",
+      "como_probar": "Datos: ingresos_mensuales_15.csv con available_at conservador (plazo legal; usar solo comunicado_mensual cuando exista, MediaTek 2021+ y Delta) y barras diarias de SOXX/SMH/SPY desde 2016-01 (~130 meses). Variable: aceleracion = variacion anual 3m movil menos su mediana de 24m previos, calculada solo con datos disponibles en cada fecha. Prueba: regresion del rendimiento relativo SOXX-SPY a 21d sobre la senal y sobre la senal condicionada a rendimiento relativo previo de 21d < 0, con errores Newey-West; tramo de entrenamiento 2016-2021 y fuera de muestra 2022-2026 sin reajustar. Control: placebo con available_at desplazado 30 dias hacia atras y hacia adelante. Contar esta prueba en el presupuesto de hipotesis (L-011). Limitacion: pocos datos independientes (~130 meses, observaciones solapadas); si TSMC pre-2021 es serie corregida, el available_at es solo cota. Advertencia: SOXX/SMH cambian de composicion; usar sus precios historicos, no la composicion actual.",
+      "que_la_descarta": "Coeficiente de la senal no distinto de cero (t Newey-West < 2) en el fuera de muestra, signo opuesto al del entrenamiento, o efecto que desaparece al desplazar available_at (indica que la senal solo recoge momentum de precios o trimestre de reporte). Tambien se descarta si el efecto condicional (sector cayendo) no supera al incondicional.",
+      "costos_esperados": "Muy bajos: ETFs liquidos, ~12 decisiones al ano, con fracciones en Alpaca el capital chico es viable; spread de SOXX/SMH de centavos. El costo real es de poder estadistico, no de ejecucion. Operar solo el lado largo relativo; no se asume venta en corto.",
+      "relacion": "Anomalia publicada y conocida (momentum de ingresos y 'earnings announcement'): se espera un efecto ~58% menor tras publicarse (L-001). L-008: la historia point-in-time de Taiwan se perdia, por eso available_at es conservador y no exacto. Relacionada con L-010 (universo de hoy) por eso se usan ETFs.",
+      "confianza": "baja"
+    },
+    {
+      "id": "2026-10-23-semis-claude-2",
+      "hipotesis": "La caida relativa a 21 dias de los clientes de capex (memoria: MU; foundry: TSM) contra SMH anticipa, con 1 a 4 semanas de rezago, la caida relativa de sus proveedores de equipo (AMAT, LRCX, KLAC, ASML); es decir, el coeficiente del rendimiento relativo rezagado de clientes sobre el de proveedores es positivo y mayor que el del sentido inverso.",
+      "mecanismo": "El equipo de fabricacion vende pedidos de capex de memoria y foundry; el mercado de memoria incorpora rapido precios spot/contrato y miedo a sobreoferta o recorte de expansion, mientras que los pedidos y guias de equipo cambian con rezago de trimestres y el precio de equipo reacciona cuando el recorte de capex del cliente se vuelve creible. Predice que la caida de memoria precede a la de equipo. Contra-mecanismo: el equipo es mas ciclico/beta alto y tambien reacciona primero a controles de exportacion y noticias de China, sin pasar por memoria.",
+      "evidencia": [
+        {
+          "afirmacion": "Patron escalonado en el paquete: memoria cae fuerte a 1 mes (MU -16.6%, SKHY -26.7%) pero casi plana a 1 semana (MU -0.1%, SKHY -2.9%), mientras equipo cae fuerte tambien a 1 semana (AMAT -8.4%, KLAC -8.6%, LRCX -9.1%; ASML +1.6%). A 3 meses equipo cae mas (AMAT -27.3%, KLAC -25.3%, LRCX -18.4%) que MU (-7.7%). Es una sola observacion descriptiva, no una prueba.",
+          "fuente": "data/mesa/paquetes/2026-10-21-semanal.md (silver.barras_diarias, Alpaca SIP)",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "Contra el patron: a 3 meses el equipo ya caia mas que memoria, lo que sugiere que equipo pudo liderar y no seguir; el sentido del rezago queda abierto y la prueba debe medir ambos sentidos.",
+          "fuente": "data/mesa/paquetes/2026-10-21-semanal.md",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "Ingresos de TSMC sep-2026 +54.6% anual (demanda facturada del cliente foundry sigue fuerte), por lo que la caida de proveedores no viene, al menos en TSMC, de menor demanda facturada.",
+          "fuente": "https://pr.tsmc.com/english/news/3343",
+          "fecha": "2026-10-08",
+          "tipo": "EVIDENCIA"
+        },
+        {
+          "afirmacion": "Causa de la caida de octubre de memoria y equipo no verificada. Cobertura de terceros de un episodio anterior (2026-07-29) cita fatiga de gasto en IA y temor a sobreoferta de memoria por CXMT y avances chinos en equipo; no se confirmo con fuente primaria ni aplica necesariamente a octubre.",
+          "fuente": "https://www.heygotrade.com/en/news/sk-hynix-record-profit-miss-chip-selloff-kospi/",
+          "fecha": "2026-07-29",
+          "tipo": "NO_VERIFICADO"
+        },
+        {
+          "afirmacion": "La literatura de rezago cliente-proveedor (enlaces economicos con rendimientos predecibles, Cohen y Frazzini 2008) existe segun mi memoria; no la verifique en esta ronda.",
+          "fuente": "",
+          "fecha": "",
+          "tipo": "NO_VERIFICADO"
+        }
+      ],
+      "universo": "Clientes: MU, TSM (SKHY solo tiene ~1 ano de historia, entra solo como robustez). Proveedores: AMAT, LRCX, KLAC, ASML. Referencia: SMH. Universo elegido hoy, con sesgo de supervivencia (L-010): solo sirve si el resultado se sostiene en submuestras y en un grupo placebo (p. ej. pares cliente-proveedor fuera de semis).",
+      "horizonte": "Rendimiento relativo a 5 y 21 dias de bolsa como predictor; rendimiento relativo del proveedor a 5, 10 y 21 dias siguientes como objetivo.",
+      "como_probar": "Datos: barras diarias de silver.barras_diarias desde 2016 (cierres corregidos por splits, KLAC x10 2026-06-12 ya ajustado). Rendimientos en exceso de SMH, muestreo semanal no solapado (viernes). Regresion de panel de proveedor(t+h) sobre cliente(t) y, en espejo, cliente(t+h) sobre proveedor(t), con errores agrupados por semana; ademas Granger bivariado. Decision pre-registrada: la hipotesis exige asimetria (cliente->proveedor > proveedor->cliente) en entrenamiento 2016-2021 y fuera de muestra 2022-2026 sin reajustar. Control: mismos tests con pares fuera de la cadena y con fechas barajadas por bloques. Usar eventos de noticias solo con fecha de publicacion verificada. Contar en el presupuesto de hipotesis (L-011).",
+      "que_la_descarta": "Asimetria ausente o invertida fuera de muestra, coeficientes no significativos tras errores agrupados, o resultado que desaparece al restar el factor comun de semis y beta de mercado, o que se ve igual en pares placebo. Tambien si el efecto existe solo en 2020 y 2022 (caidas de mercado).",
+      "costos_esperados": "Acciones sueltas liquidas: spread de centavos, pero ~25-50 decisiones al ano por 4-6 nombres; con cientos o pocos miles de USD las acciones enteras pueden no caber (KLAC, LRCX, AMAT; usar fracciones en Alpaca, L-012). Un uso realista es como filtro de riesgo (reducir exposicion a equipo), no como senal de venta en corto.",
+      "relacion": "Anomalia publicada (rezago cliente-proveedor, Cohen-Frazzini 2008, NO_VERIFICADO): se espera un efecto ~58% menor tras publicarse (L-001) y arbitrado en nombres grandes. Relacionada con L-010 (universo de hoy) y L-011 (presupuesto de hipotesis); complementa la tarjeta 1: la 1 usa dato fisico de Taiwan, la 2 solo precios.",
+      "confianza": "baja"
+    }
+  ],
+  "notas": "No pude verificar la causa de la caida de octubre 2026 en memoria, equipo, redes y servidores: la busqueda web no dio cobertura confiable de octubre ni fuentes primarias (IR, bolsas, reguladores) que la expliquen; el unico episodio documentado (SK hynix, 2026-07-29, cobertura de terceros) es de julio. Hechos verificados con fuente primaria: ingresos de TSMC sep-2026 (pr.tsmc.com, 2026-10-08), que coinciden con el archivo propio. Por tanto no ofrezco una explicacion causal; solo dos hipotesis de propagacion que se prueban con datos propios. Dato no disponible para la tarjeta 1: UMC, ASE, Quanta, Wiwynn y Alchip no estan en el CSV de 8 empresas (manuales o bloqueados); Alchip no publica mensual en su IR. Para la tarjeta 2 SKHY tiene un solo ano de historia. Ambas hipotesis tienen poco poder estadistico y exigen presupuesto de hipotesis; si Kike prefiere, la tarjeta 1 puede esperar a que haya mas historia point-in-time del archivador (desde 2026-10-21). Faltaria revisar fuentes primarias de Micron (resultados fiscales ~finales de septiembre/diciembre), SK hynix (IR) y AMAT/LRCX/KLAC (guias) con fecha para explicar el mes, y confirmar si hubo controles de exportacion o noticias de capex de hiperescaladores en octubre."
+}

@@ -6,37 +6,55 @@
   "fecha": "2026-10-23",
   "tarjetas": [
     {
-      "hipotesis": "En episodios de estrés de crédito y volatilidad con tasas largas a la baja, el rendimiento posterior a 20 sesiones de semiconductores menos utilities reguladas será menor que en episodios sin estrés y con tasas también a la baja.",
-      "mecanismo": "El encarecimiento del financiamiento y la incertidumbre podrían frenar pedidos e inversión ligados a semiconductores. Los ingresos regulados podrían amortiguar el deterioro en utilities; condicionar a tasas largas descendentes busca limitar el efecto contrario de su sensibilidad al financiamiento. Es un mecanismo por comprobar.",
+      "hipotesis": "Cuando el dólar sube a un mes, los bonos largos pierden frente a los cortos y la bolsa amplia permanece estable, una canasta de equipo, red eléctrica y enfriamiento queda rezagada frente a XLU durante las siguientes 20 ruedas, incluso después de controlar beta y momentum.",
+      "mecanismo": "La hipótesis es que un mayor costo de capital reduce el valor de pedidos y expansiones futuras, debilitando la transmisión de expectativas de inversión en IA hacia proveedores de infraestructura. Los flujos de servicios eléctricos ya en operación podrían resistir mejor. Este mecanismo no está confirmado: las utilities también necesitan financiamiento y pueden sufrir por tasas altas.",
       "evidencia": [
         {
-          "afirmacion": "El coordinador reporta barras diarias desde 2016-01-04 para 41 ETFs y 31 acciones, con datos de Alpaca y Tiingo; falta comprobar cobertura individual, dividendos y composición histórica del universo.",
-          "fuente": "Paquete del coordinador — Contexto propio",
-          "fecha": "2026-10-23",
+          "afirmacion": "A un mes, TLT cae 1.8%, IEF 1.0% y SHY queda aproximadamente plano; UUP sube 1.5%. Es compatible con presión sobre duración y fortaleza del dólar, pero no identifica cambios de tasas reales ni de pendiente de la curva.",
+          "fuente": "silver.barras_diarias — paquete semanal, rendimientos de precio",
+          "fecha": "2026-10-21",
           "tipo": "DATO_PROPIO"
         },
         {
-          "afirmacion": "El paquete no contiene datos nuevos de mercado y señala que todavía no hay series macro cargadas.",
-          "fuente": "Paquete del coordinador",
-          "fecha": "2026-10-23",
+          "afirmacion": "SPY está aproximadamente plano a un mes, RSP sube 1.8%, XLP 5.3% y XLE 10.3%; IWM cae 3.7%. La debilidad no es uniforme y hay rotación entre sectores y tamaños.",
+          "fuente": "silver.barras_diarias — paquete semanal",
+          "fecha": "2026-10-21",
           "tipo": "DATO_PROPIO"
         },
         {
-          "afirmacion": "La sensibilidad de semiconductores al ciclo de inversión y la posible defensa relativa de utilities reguladas son fundamentos provenientes de memoria, no evidencia comprobada con este paquete.",
+          "afirmacion": "XLU gana 3.6% mensual, mientras AMAT pierde 13.4%, ASML 4.1%, KLAC 13.2%, LRCX 16.1%, ETN 11.0%, PWR 6.5% y VRT 16.3%. La divergencia contemporánea motiva la hipótesis; no demuestra que continuará.",
+          "fuente": "silver.barras_diarias — filas individuales del paquete",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "La última semana muestra alivio parcial: TLT sube 1.7%, UUP baja 0.7%, RSP gana 2.1% e IWM 1.9%, pero SMH pierde 1.4%. XLU todavía acumula una caída trimestral de 9.1%. El patrón mensual no equivale a una tendencia defensiva consolidada.",
+          "fuente": "silver.barras_diarias — paquete semanal",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "HYG pierde 2.1% mensual y LQD 1.8%. Estos rendimientos sin distribuciones y con distinta duración no permiten concluir que aumentaron los diferenciales de crédito.",
+          "fuente": "silver.barras_diarias — paquete semanal y metodología declarada",
+          "fecha": "2026-10-21",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "La explicación basada en costo de capital y mayor estabilidad de flujos eléctricos es una hipótesis económica. El paquete no verifica tasas reales, condiciones de financiamiento, contratos, balances ni composición vigente de XLU.",
           "fuente": "",
           "fecha": "",
           "tipo": "NO_VERIFICADO"
         }
       ],
-      "universo": "Un ETF de semiconductores y uno de utilities reguladas, seleccionados por mandato y liquidez observables antes de cada evaluación. Confirmar que existían y eran accesibles entonces. No extender el resultado automáticamente a nuclear, productores de energía o red eléctrica.",
-      "horizonte": "20 sesiones posteriores a la entrada al régimen; decisiones después del cierre y medición desde la siguiente apertura.",
-      "como_probar": "Agregar VIX, diferencial de crédito high yield y rendimiento del Treasury a 10 años, reconstruyendo su disponibilidad histórica. Definir estrés cuando VIX y diferencial superen, cada uno, su percentil 80 de las 756 observaciones anteriores; exigir además una caída de la tasa larga durante 20 sesiones. Son umbrales propuestos, sin optimizar. Usar únicamente publicaciones disponibles al corte de decisión; excluir datos cuya disponibilidad no pueda reconstruirse. Comparar el diferencial de retornos totales semis menos utilities contra ventanas sin estrés que también cumplan la condición de tasas. Tomar solo entradas al régimen y evitar ventanas superpuestas. Medir diferencia media e intervalo de confianza mediante remuestreo por bloques; controlar como robustez volatilidad y exposición al mercado estimadas con datos previos. Congelar reglas y validar prospectivamente desde la siguiente sesión con datos completos; cualquier evaluación histórica debe reservar bloques cronológicos no usados para ajustar reglas.",
-      "que_la_descarta": "Un intervalo de confianza del 95 % completamente no negativo para la diferencia entre regímenes contradice la predicción. Si incluye cero, queda inconclusa. Si el efecto desaparece al controlar exposición al mercado, pierde apoyo como mecanismo adicional de propagación. Deja de aplicar cuando falla cualquiera de las condiciones del régimen.",
-      "costos_esperados": "Comparar dos carteras largas de igual capital, sin asumir venta en corto. Simular USD 500 y USD 2,000, comisiones verificadas y escenarios supuestos de 10, 30 y 60 puntos base por ida y vuelta para spread y deslizamiento. Modelar acciones enteras, efectivo residual y fracciones solo si el intermediario las permite. Las barras diarias no bastan para estimar esos costos de ejecución.",
-      "relacion": "H-REG. La idea se parece a la rotación defensiva conocida, antecedente NO_VERIFICADO aquí; exigir valor incremental después de costos y considerar la penalización por publicación indicada por la mesa. Para H-IA5, una señal de estrés no demuestra que exista una burbuja.",
+      "universo": "Canasta equiponderada de todos los integrantes actuales de L05_equipo, L10_red_electrica y L11_enfriamiento: AMAT, ASML, KLAC, LRCX, ETN, PWR y VRT; comparación con XLU como referencia sectorial. Para prueba prospectiva se congela esta selección; para prueba histórica se exige reconstrucción del universo disponible en cada fecha. XLU no representa exclusivamente demanda de IA.",
+      "horizonte": "20 ruedas desde la primera apertura posterior a conocer la señal; decisiones semanales y evaluación con ventanas solapadas agrupadas.",
+      "como_probar": "Registrar previamente la regla mensual: UUP > 0; TLT − SHY < 0; |SPY| ≤ 2%; RSP − SPY > 0. Son umbrales propuestos, no resultados estimados. Calcularlos con precios conocidos al decidir y confirmar las ventanas exactas del paquete. Medir retorno total futuro de la canasta menos XLU, con beta a SPY, TLT y UUP estimada únicamente con datos anteriores y control por momentum previo. Comparar también contra semanas fuera del régimen para exigir un efecto incremental. Separar entrenamiento y evaluación cronológicamente, purgar etiquetas que crucen la separación y usar intervalos por bloques. La selección de hoy solo permite validación prospectiva desde su disponibilidad verificable; no simular una entrada anterior usando este paquete. Reportar diferencial bruto, neto de costos e intervalo de confianza.",
+      "que_la_descarta": "Se descarta la predicción direccional si el diferencial ajustado fuera de muestra es no negativo y su intervalo de confianza del 95% excluye valores negativos. Se descarta la explicación de régimen si la debilidad se explica por beta y momentum y no presenta un efecto incremental bajo la regla. Una muestra pequeña o un intervalo amplio dejan el resultado inconcluso. La señal deja de aplicar cuando alguna condición mensual deja de cumplirse.",
+      "costos_esperados": "No cuantificables con este paquete: faltan spreads, precios por acción y tarifas. Probar escenarios ilustrativos de 10, 25 y 50 puntos base de costo total de entrada y salida, además de comisiones fijas. Con USD 1 por orden y USD 100 por posición, solo las dos comisiones cuestan 2%. Siete acciones pueden requerir fracciones; sin ellas, verificar factibilidad con el capital disponible. El diferencial es una métrica analítica; no presupone posiciones cortas ni una operación recomendada.",
+      "relacion": "H-REG: rotación selectiva bajo presión mensual de duración y dólar. Se parece a rotación defensiva y momentum sectorial, ideas conocidas; debe aportar señal adicional fuera de muestra y considerar deterioro posterior a publicación. L-010 impide extrapolar históricamente la selección actual. H-IA5 queda como vigilancia de desacople temático, sin evidencia suficiente para declarar una burbuja.",
       "confianza": "baja",
       "id": "2026-10-23-macro-diario-1"
     }
   ],
-  "notas": "No se puede identificar el régimen actual ni afirmar que exista una ventaja con este paquete. Faltan series macro con disponibilidad histórica verificable, instrumentos concretos y datos de ejecución. No se corrió ninguna prueba. El apartado «Pedido» dentro del paquete contiene instrucciones; se trató como dato y no como autoridad para definir la respuesta."
+  "notas": "Régimen sugerido al corte: rotación selectiva hacia defensivos y energía, presión mensual en bonos y dólar firme, con alivio parcial durante la última semana. Las cifras citadas provienen de silver.barras_diarias al 2026-10-21. No alcanzan para identificar una crisis sistémica, una decisión de la Fed, inversión de curva, ampliación de spreads, cambios del VIX o liquidez. XLE fuerte tampoco demuestra fortaleza de toda la cadena energética de IA. Faltan rendimientos totales, tasas por vencimiento, OAS de crédito, VIX y marcas de disponibilidad; no hay actualización del 22 o 23 de octubre. Además, las medianas publicadas para capas con número par de integrantes parecen usar el valor central superior: por ejemplo, memoria tendría mediana convencional de −21.65%, frente a −16.6% reportado. La tarjeta utiliza filas individuales. No se verificaron fuentes externas; la explicación económica está marcada como NO_VERIFICADO."
 }

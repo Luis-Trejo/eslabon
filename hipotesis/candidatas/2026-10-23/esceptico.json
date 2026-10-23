@@ -1,0 +1,107 @@
+{
+  "rol": "esceptico",
+  "modelo": "claude-fable-5-1",
+  "fecha": "2026-10-23",
+  "insumos": [
+    "hipotesis/candidatas/2026-10-23/semis-claude.json",
+    "hipotesis/candidatas/2026-10-23/macro-diario.json",
+    "hipotesis/candidatas/2026-10-23/cuant-claude.json (notas, 0 tarjetas)",
+    "data/mesa/paquetes/2026-10-21-semanal.md (filas individuales; la tabla de medianas por capa esta mal en capas pares)",
+    "docs/LECCIONES.md (L-001..L-015)"
+  ],
+  "verificaciones": [
+    {
+      "que": "Cifras citadas por las tres tarjetas contra las filas individuales del paquete 2026-10-21 (SOXX -10.9, SMH -8.4, TSM -4.4, MU -16.6/-0.1, SKHY -26.7, AMAT/KLAC/LRCX 1s y 3m, TLT -1.8, IEF -1.0, UUP +1.5, XLU +3.6/-9.1, HYG -2.1, LQD -1.8, RSP +1.8, IWM -3.7, XLE +10.3, XLP +5.3)",
+      "resultado": "Todas cuadran. La observacion de macro de que la mediana de memoria deberia ser -21.65 % y no -16.6 % es correcta.",
+      "tipo": "DATO_PROPIO"
+    },
+    {
+      "que": "Comunicado TSMC ingresos septiembre 2026",
+      "fuente": "https://pr.tsmc.com/english/news/3343",
+      "fecha_fuente": "2026-10-08",
+      "resultado": "Confirmado: NT$511,860 M, -0.6 % m/m, +54.6 % a/a; ene-sep NT$3,898.73 mil M, +41.1 %. Coincide con el CSV propio (511,857 M, redondeo del xlsx).",
+      "tipo": "EVIDENCIA"
+    },
+    {
+      "que": "available_at del CSV propio para TSMC 2026-09",
+      "fuente": "data/archivo/taiwan/ir/ingresos_mensuales_15.csv fila 247",
+      "resultado": "available_at_conservador = 2026-10-12, pero TSMC publico el 2026-10-08. La regla conservadora tira 2 dias de bolsa de reaccion (el dia del anuncio incluido). Ademas la regla alterna entre dia 10 y 'holgura dia 15' de un mes a otro (filas 245-247), lo que mete ruido de hasta 5 dias en el alineamiento. Solo 69 filas del archivo son 'comunicado_mensual' point-in-time; el resto es serie_historica reconstruida.",
+      "tipo": "DATO_PROPIO"
+    },
+    {
+      "que": "Cohen y Frazzini (2008) existe y que paso despues de publicarse",
+      "fuente": "https://ideas.repec.org/a/bla/jfinan/v63y2008i4p1977-2011.html ; https://ar5iv.labs.arxiv.org/html/2301.11394 (Customer Momentum, replica)",
+      "fecha_fuente": "2008-08 / 2023-01",
+      "resultado": "Journal of Finance 63(4):1977-2011. La replica reporta que en la muestra posterior al descubrimiento el efecto es menor y pierde significancia estadistica. El efecto original vive en vinculos cliente>10 % de ventas (SFAS 131) y en proveedores chicos y poco seguidos, no en AMAT/LRCX/KLAC/ASML.",
+      "tipo": "EVIDENCIA"
+    },
+    {
+      "que": "Dato dudoso del cuant: VRT -46 % en log el 2022-02-23",
+      "fuente": "https://www.sec.gov/Archives/edgar/data/1674101/000162828022003424/exhibit991vrt2232022.htm ; https://www.glancylaw.com/cases/vertiv-holdings-co/",
+      "fecha_fuente": "2022-02-23",
+      "resultado": "Es real: resultados 4T21 con EPS 0.06 vs 0.28 esperado y guia muy por debajo; la accion cerro -37 % (12.38 USD), que en log es ~-0.46. No es dato malo. El cuant acerto en que no cambia conclusiones.",
+      "tipo": "EVIDENCIA"
+    },
+    {
+      "que": "Composicion de XLU (referencia de la tarjeta macro)",
+      "fuente": "https://equibles.com/etfs/xlu (N-PORT 2026-06-30) ; https://www.trefis.com/data/etfs/xlu (2026-07)",
+      "fecha_fuente": "2026-06-30 / 2026-07-13",
+      "resultado": "XLU trae CEG ~5.6-6.4 % y VST ~3.4-3.6 % (mas NRG). Son nombres de L09_energia que en el paquete subieron +2.8 % y +11.2 % en el mes. La 'referencia sin IA' esta contaminada con energia-IA. Fuentes de terceros, no State Street; pesos aproximados.",
+      "tipo": "EVIDENCIA_TERCEROS"
+    },
+    {
+      "que": "Literatura sobre ingresos mensuales de Taiwan como senal para semis de EE. UU.",
+      "resultado": "Una busqueda no encontro estudio academico especifico; solo noticias y un vendedor de datos que afirma relacion positiva sin metodologia. Sigue NO_VERIFICADO, lo cual es bueno para la tarjeta 1: es menos 'anomalia publicada' que la 2.",
+      "tipo": "NO_VERIFICADO"
+    }
+  ],
+  "veredictos": [
+    {
+      "id": "2026-10-23-semis-claude-1",
+      "veredicto": "reformular",
+      "ataques": [
+        "LOOK-AHEAD (leve, en contra de la tarjeta, no a favor): available_at conservador = dia 10-15 cuando TSMC publica ~dia 8-10 (ejemplo verificado: 2026-10-08 vs 2026-10-12 en el CSV). No filtra informacion futura, pero tira el dia del anuncio, que es donde vive casi toda la sorpresa. Si el efecto existe, esta regla lo mata; si no existe, la regla no lo salva. Las fechas exactas estan en el archivo de comunicados de pr.tsmc.com: hay que usarlas.",
+        "LOOK-AHEAD (serie): 177 de 246 filas de TSMC son 'serie_historica' bajada en 2026 (xlsx de septiembre), no point-in-time. TSMC casi no revisa el mensual, asi que el riesgo es chico, pero la tarjeta lo trata como cota y no lo mide: comparar las 69 filas 'comunicado_mensual' contra la serie reconstruida y reportar la diferencia maxima antes de usarla.",
+        "SELECCION DE REGIMEN (el ataque mas fuerte): la senal 'variacion anual 3m >= mediana 24m' es tendencia, no sorpresa, y es muy persistente. De 2023 a 2026 (boom de IA) esta prendida casi todos los meses, asi que el 'fuera de muestra 2022-2026' se reduce a 'comprar las caidas de SOXX durante el boom de IA', que es exactamente el sesgo que L-010 prohibe, solo que en el tiempo en vez de en el universo. Con ~130 meses solapados y una senal autocorrelacionada hay quiza 10-15 episodios independientes de cambio de regimen.",
+        "YA SE SABIA: la parte condicional (SOXX-SPY 21d < 0 => rebote) es reversion de corto plazo (Jegadeesh 1990, publicada; L-001). La tarjeta exige que el efecto condicional supere al incondicional, bien, pero debe ademas superar a la reversion simple sin TSMC; si no, el dato fisico no aporta nada.",
+        "MECANISMO: TSMC da guia trimestral en USD; el mensual se compara contra esa guia, no contra su propia mediana de 24 meses. La tarjeta lo reconoce como contra-mecanismo y luego no lo mide. Sorpresa = mensual acumulado del trimestre vs. guia implicita (publica en el call anterior) es la variable que tiene sentido economico.",
+        "SOBREAJUSTE: 2 ETFs objetivo x 3 horizontes x 2 senales (TSMC solo / 8 empresas) x 2 condiciones (cond/incond) = 24 celdas antes del placebo. Debe pre-registrarse UNA celda primaria (SOXX-SPY, 21d, TSMC solo, condicional) y el resto como sensibilidad sin derecho a reemplazarla. Como presupuesto: 1 familia de las <= 12 del ano. DSR: con ~12 variantes y ~10.8 anos de datos mensuales, estimacion de servilleta del Sharpe anual minimo para DSR > 0.95 es ~1.1 (correr sharpe_minimo_para_dsr(12, 10.8) para la cifra exacta); una estrategia relativa activa ~30 % de los meses dificilmente llega ahi, asi que el veredicto real lo dara el paper, no el backtest (L-011).",
+        "COSTOS: correcto que son despreciables con ETFs y fracciones en Alpaca; con IBKR y acciones enteras (L-012) SOXX ~200+ USD por accion cabe con pocos miles, no con cientos. La restriccion que importa es poder estadistico, como dice la tarjeta.",
+        "EVIDENCIA: la fuente primaria (pr.tsmc.com 2026-10-08) verificada y coincide con el CSV; la nota sobre SK hynix de julio es de un bróker de terceros y de otro episodio, bien etiquetada como NO_VERIFICADO y no sostiene nada."
+      ],
+      "lo_mas_debil": "La senal es tendencia persistente, no sorpresa: en 2023-2026 esta prendida casi siempre, asi que el fuera de muestra se convierte en 'comprar caidas de semis en el boom de IA' (L-010 en el eje temporal), y el available_at conservador ademas tira el dia del anuncio donde estaria la informacion nueva.",
+      "reformulacion_sugerida": "Estudio de evento anclado en la fecha exacta del comunicado mensual de TSMC (archivo de pr.tsmc.com, respetando robots.txt): sorpresa = ingreso mensual vs. run-rate implicito de la guia trimestral vigente (o, si no se puede reconstruir, vs. el mismo mes del ano anterior ajustado por la tendencia de 3 meses, pre-registrado). Objetivo primario: SOXX-SPY en [t0, t0+21d], una sola celda primaria; control: reversion simple de 21d sin TSMC; placebo: fechas desplazadas +-30d. Sin esto no vale la pena gastar la familia."
+    },
+    {
+      "id": "2026-10-23-semis-claude-2",
+      "veredicto": "descartar",
+      "ataques": [
+        "EVIDENCIA PROPIA EN CONTRA: el cuant ya probo esta familia esta misma ronda (lider-seguidor entre canastas de semis, memoria+equipo, energia, red; semanal; k=1..4; crudo y residual vs SPY; 2016-2026; ~114 pruebas). Rezago 1 entre -0.06 y +0.05 en todos los pares, signos inestables entre submuestras, nada sobrevive correccion por pruebas multiples. Repetir con MU/TSM -> AMAT/LRCX/KLAC/ASML en vez de canastas es jardin de senderos que se bifurcan: la familia ya gasto su intento.",
+        "YA SE SABIA Y YA SE MURIO: Cohen-Frazzini (2008, JF 63(4)) verificado; la replica 'Customer Momentum' (arXiv 2301.11394) reporta que tras el descubrimiento el efecto es menor y pierde significancia (L-001, L-002). El efecto original esta en proveedores chicos y poco seguidos con un cliente > 10 % de ventas; AMAT, LRCX, KLAC y ASML son megacaps con decenas de analistas que modelan el capex de MU y TSMC en tiempo real.",
+        "EL DATO QUE MOTIVA LA TARJETA LA CONTRADICE: a 3 meses equipo cayo -27/-25/-18 % y MU -7.7 %; a 1 semana equipo -8/-9 % y MU -0.1 %. Equipo lidero, memoria siguio. La tarjeta lo admite y aun asi postula la direccion opuesta. Una hipotesis que su unica observacion refuta no deberia entrar a presupuesto.",
+        "MECANISMO: el canal 'memoria incorpora rapido el spot/contrato y equipo reacciona con rezago de trimestres' choca con que el equipo tiene beta mas alta y reacciona primero a controles de exportacion y China (la tarjeta lo dice). Si el rezago es de trimestres, 1-4 semanas es la ventana equivocada; si es de semanas, el cuant ya miro y no hay nada.",
+        "SELECCION Y UNIVERSO: 2 clientes + 4 proveedores elegidos hoy (L-010), SKHY con 1 ano de historia, y 'asimetria' como criterio = 2 regresiones x 3 horizontes x 2 predictores x panel/Granger: >= 24 celdas para una decision binaria con n~560 semanas. El placebo con pares fuera de semis esta bien pensado pero no arregla la falta de efecto.",
+        "COSTOS: 25-50 decisiones al ano en acciones sueltas; con IBKR y acciones enteras (L-012) no cabe con cientos de USD; con Alpaca y fracciones cabe, pero el uso que proponen ('filtro de riesgo para reducir exposicion a equipo') exige tener exposicion a equipo primero, que el capital chico no tiene."
+      ],
+      "lo_mas_debil": "El cuant ya la probo esta semana a frecuencia semanal y no encontro nada en rezago 1 (|rho| < 0.06 en todos los pares), y la unica observacion que motiva la tarjeta muestra el orden inverso (equipo cayo antes que memoria)."
+    },
+    {
+      "id": "2026-10-23-macro-diario-1",
+      "veredicto": "descartar",
+      "ataques": [
+        "REGLA AJUSTADA A LA OBSERVACION QUE LA MOTIVO: los cuatro umbrales (UUP > 0; TLT - SHY < 0; |SPY| <= 2 %; RSP - SPY > 0) se cumplen exactamente con los numeros del paquete de hoy (+1.5; -1.8; -0.0; +1.8). Es una regla con n=1 disenada para describir octubre de 2026. Con cuatro condiciones simultaneas y ventanas de 20 ruedas, desde 2016 habra quiza 10-20 episodios distintos: no hay poder para rechazar nada.",
+        "REFERENCIA CONTAMINADA: XLU trae CEG (~5.6-6.4 %) y VST (~3.4-3.6 %) segun N-PORT 2026-06-30 (fuentes de terceros), mas NRG. En el paquete VST subio +11.2 % y TLN +22.1 % en el mes: parte del +3.6 % de XLU es la misma tesis de energia-IA, no 'flujos electricos ya en operacion'. La tarjeta dice que no verifico la composicion de XLU; lo verifique yo y el problema es real. Ademas XLU cae -9.1 % a 3 meses: la 'defensiva' se mueve mas que la canasta en ese plazo.",
+        "L-010 LA DEJA SIN HISTORIA: la canasta (AMAT, ASML, KLAC, LRCX, ETN, PWR, VRT) es el universo de hoy; VRT cotiza desde 2020 via SPAC y ETN/PWR son 'IA' solo desde 2023. La propia tarjeta prohibe simular hacia atras y exige validacion prospectiva desde hoy: con 10-20 episodios por decada, el veredicto llegaria en anos. Una hipotesis que no se puede falsar en el horizonte del proyecto no vale una familia de presupuesto.",
+        "MECANISMO: 'mayor costo de capital pega a proveedores de infraestructura y no a utilities' va contra lo mas basico del sector: utilities es el sector mas sensible a tasas (apalancamiento alto, proxy de bono). La tarjeta lo reconoce en la misma frase. Lo que queda es 'rotacion defensiva + momentum sectorial', ideas publicadas (L-001) y sin dato fisico de la cadena de la IA.",
+        "PROXIES: UUP y TLT-SHY como 'costo de capital' no separan tasas reales, inflacion esperada ni pendiente; la tarjeta lo admite. Con FRED (DGS2, DGS10, DFII10, DTWEXBGS) se podria hacer bien y con 20+ anos de historia, pero entonces ya es otra hipotesis.",
+        "COSTOS: 7 acciones + XLU; con IBKR y acciones enteras (L-012) ASML sola no cabe con cientos de USD; con fracciones cabe pero el diferencial es 'metrica analitica, no operacion recomendada', o sea no hay estrategia que costear.",
+        "EVIDENCIA: todo DATO_PROPIO, bien citado y cuadra con el paquete; la explicacion economica esta marcada NO_VERIFICADO con honestidad. No hay nada externo que verificar porque no se uso nada externo: eso es tambien el problema."
+      ],
+      "lo_mas_debil": "Los cuatro umbrales de la regla se cumplen justo con la ventana de octubre de 2026 que la motivo (n=1), la canasta no tiene historia por L-010 y la referencia XLU contiene CEG/VST, es decir, la misma tesis de energia-IA que pretende aislar.",
+      "reformulacion_posible_no_recomendada": "Si alguien insiste: SMH - XLU (ambos con 20+ anos) condicionado a cambios de tasa real a 10 anos y DXY de FRED, con una sola condicion continua en vez de cuatro umbrales binarios. Sigue siendo rotacion sectorial publicada; no gastaria familia esta semana."
+    }
+  ],
+  "nota_presupuesto": "El cuant gasto ~114 pruebas en una familia (lider-seguidor semanal entre canastas) y la declaro nula; eso cuenta como 1 de las <= 12 familias del ano y su resultado nulo es evidencia util: cierra la tarjeta semis-2 sin gastar otra. Quedan 11 familias; esta semana solo deberia abrirse una.",
+  "mejor_candidata": "2026-10-23-semis-claude-1",
+  "por_que": "Es la unica de las tres que usa un dato fisico y fechado de la cadena (ingreso mensual de TSMC, fuente primaria verificada), no esta ya publicada y arbitrada como la 2, y no esta clavada a una sola observacion ni huerfana de historia como la macro. Coincide con la recomendacion del cuant: atar la hipotesis a un evento con fecha y no a correlacion continua. PERO solo merece pre-registro en su forma reformulada: fechas exactas de los comunicados de TSMC como available_at (no plazo legal), sorpresa contra la guia trimestral (no tendencia contra mediana de 24 meses), una sola celda primaria (SOXX-SPY, 21d, condicional) con la reversion simple de 21d como control obligatorio, y placebo de fechas. Tal como esta escrita hoy, la tarjeta 1 mediria 'comprar caidas de semis en el boom de IA' y se descartaria por L-010."
+}
