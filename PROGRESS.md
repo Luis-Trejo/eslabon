@@ -35,7 +35,8 @@ los 4 registros de `data/f01/registro_intentos.jsonl` al registro en S3 (`regist
 **Plan listo para Kike:** `infra/lab/tfplan-programaciones` (0 add, 9 change, 0 destroy: 3 schedules a ENABLED + 4
 Lambdas reempaquetadas solo porque el zip incluye `mesa/` y `experimentos/`; conectores y silver sin cambios; 2
 políticas se releen con el mismo contenido). Kike corre `terraform -chdir=infra/lab apply tfplan-programaciones`;
-al día siguiente se cuadra que silver llegue a la última sesión en ambas fuentes. Luego: C1 y siguiente familia.
+al día siguiente se cuadra que silver llegue a la última sesión en ambas fuentes. En curso (worktree aparte, se
+integra después del apply): carril de fuentes (D-029) = Tiingo pre-2016 + conector FRED con vintages. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)
