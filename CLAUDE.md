@@ -79,6 +79,9 @@ leer `NORTE.md` y `PROGRESS.md`.
 
 ## 7. Convenciones
 
+- **Cuadrar siempre** (NORTE): cada dato o cálculo nuevo trae su validación contra otra fuente o contra sí mismo, con
+  números (diferencia máxima, % que coincide, filas comparadas). A los subagentes pídeselo explícitamente.
+
 - Commits chicos en español, terminando con la línea de coautoría que indique el sistema.
 - Fechas absolutas (AAAA-MM-DD). Horas de mercado en ET; CDMX es UTC-6 sin horario de verano.
 - Python 3.12, `.venv` local; nada de instalaciones globales sin OK de Kike.

@@ -28,6 +28,11 @@ El ciclo, siempre igual:
 5. **Prueba** con historia point-in-time y después en paper, con dinero de mentiras.
 6. **Pasa o muere.** Las dos salidas se guardan como aprendizaje (`LECCIONES.md`).
 
+**Cuadrar siempre (práctica obligatoria, pedida por Kike el 2026-10-23).** Todo dato o cálculo nuevo se valida
+contra otra fuente o contra sí mismo antes de usarlo, y el resultado del cuadre se reporta con números (p. ej.
+"serie propia vs. 6-K oficiales: 129 de 129 meses, diferencia máxima 0.0 %"; "Alpaca vs. Tiingo: 99.7 % de cierres").
+Buscar activamente dónde **nosotros** nos equivocamos. Sin cuadre, el dato no entra.
+
 **La mayoría de las ideas no van a funcionar, y está bien.** Un "no funciona" bien documentado es avance; lo que no
 vale es una idea que "funciona" porque se ajustó a los datos. Explícale a Kike cada paso en palabras simples: él
 quiere entender, no solo aprobar.

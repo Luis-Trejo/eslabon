@@ -28,10 +28,9 @@
 
 ## Próximo paso
 
-F01 **bloqueado por fuente**: `pr.tsmc.com` e `investor.tsmc.com` responden 403 de Cloudflare (2026-10-23); el
-código ya está (`src/eslabon/experimentos/f01/`, reporte `docs/hipotesis/F01-datos.md`). Kike decide la fuente:
-recomendado aprobar el correo de P-08 y usar los 6-K de TSMC en EDGAR (oficiales, con hora de recepción), con
-`F01-enmienda-1.md` (solo cambia la fuente). Luego: correr `python -m eslabon.experimentos.f01.construir`.
+F01: conjunto de eventos listo desde EDGAR (111 de 129 válidos; serie propia cuadra 0.0 %; `docs/hipotesis/F01-datos.md`).
+Kike confirma 2 puntos (guía en NT$ 2016-01..2017-06: fuera o enmienda 2; hora del encabezado `.hdr.sgml` de
+EDGAR) y luego se corre la prueba primaria **una sola vez** sobre validación.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)
