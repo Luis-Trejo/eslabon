@@ -14,6 +14,13 @@
 - Bloqueos que solo Kike resuelve: correo para el User-Agent de la SEC (P-08), llaves gratuitas (Tiingo, Alpaca paper,
   Banxico, OpenFIGI, Telegram), respuesta de Alpaca sobre México, contador.
 
+**Actualización 2026-10-22 tarde:** etapa 0 aplicada en AWS por Kike (D-021): bucket de estado, presupuesto de 50 USD
+por etiqueta con freno, bronze con Object Lock, Lambda `eslabon-taiwan-archivador` programada 08:00/20:00 CDMX y
+probada (4 fuentes, 0 fallas), etiqueta de costos activa. Datos locales de Taiwán (248 archivos, 60.7 MB) en
+`s3://eslabon-bronze-881953411486/bronze/_migracion_local/taiwan/`. **Falta:** Kike confirma la suscripción SNS en su
+correo; correr unos días local + Lambda en paralelo y luego retirar la tarea local. Front local corriendo en
+http://127.0.0.1:5180/ (puerto configurado en `front/vite.config.ts`).
+
 ## Próximo paso
 
 Al iniciar sesión, corre `powershell -NoProfile -File scripts/estado/arranque.ps1` para ver el estado. Luego: revisar el plan de Terraform de la etapa 0 (lo prepara un agente) y aplicarlo; luego subir a S3 bronze los datos

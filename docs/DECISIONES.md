@@ -8,6 +8,7 @@
 
 | # | Fecha | Quién | Decisión | Por qué | Dónde |
 |---|---|---|---|---|---|
+| D-021 | 2026-10-22 | Kike | Aplicada la etapa 0 en AWS (bootstrap 7 + lab 31 recursos) y activada la etiqueta de costos `proyecto` (resuelve P-12). Lambda de Taiwán probada; datos locales migrados a `bronze/_migracion_local/taiwan/` | Respaldo fuera de la PC y primer pipeline en la nube | infra/README |
 | D-020 | 2026-10-22 | Agente (bajo D-018) | Delta (Taiwán): no se repiten descargas automáticas del subdominio sin `robots.txt`; lo ya bajado se conserva solo para uso personal | Respetar la intención del sitio aunque no haya regla escrita | scripts/archivar/README |
 | D-019 | 2026-10-22 | Agente (bajo D-018; **Kike puede revertir**) | Se adoptan P-01 a P-06: tesis refutables con recencia como hiperparámetro; universo point-in-time mecánico y archivo de holdings de ETFs; presupuesto de ≤ 12 familias de hipótesis/año con DSR como filtro y paper como veredicto, holdout por familia; tope de exposición por tema + interruptor de burbuja; kill-test de B en backtest antes de la capa en vivo (SPY/QQQ enteros, cierre a las 15:45); esquema de anillos núcleo / periferia / contexto | Hallazgos de severidad alta de la revisión independiente; sin ellos el método no es defendible | REVISION-INDEPENDIENTE, FUNCIONAL, PLAN |
 | D-018 | 2026-10-22 | Kike | Trabajo autónomo nocturno: el agente avanza sin pedir permisos dentro de las reglas duras (nada de dinero ni órdenes reales) | Kike duerme 7 h y quiere aprovechar los tokens | — |
@@ -37,6 +38,6 @@
 | P-07 | — | — | Resuelta en D-020 |
 | P-09 | Aprobar `estado/rebanadas.json` (32 entregables verificables) como plan vigente y activar los hooks de continuidad propuestos en `docs/MOTOR-DE-MEJORA.md` §5.4 (`SessionStart` que corre `scripts/estado/arranque.ps1`, también tras compactar; `Stop` no bloqueante con `recordatorio-cierre.ps1`) | MOTOR-DE-MEJORA | **Pendiente de Kike**: los hooks ejecutan scripts en cada sesión |
 | P-11 | Sacar el rol del archivador de Taiwán de los roles que frena el presupuesto (cuesta centavos; un día sin archivar no se recupera) — recomendación del agente: **sí** | infra/README | Pendiente de Kike |
-| P-12 | Aprobar el `terraform apply` de la etapa 0 (bootstrap: 7 recursos; lab: 31 recursos, ~0.25 USD/mes) y activar la etiqueta de costos `proyecto` (acción account-wide, solo reportes) | infra/README, RB-02/RB-03 | **Pendiente de Kike** (un hook exige su OK para `terraform apply`) |
+| P-12 | — | — | Resuelta en D-021 |
 | P-10 | Topes de tokens/costo por periodo del motor de mejora (§4) | MOTOR-DE-MEJORA | Pendiente de Kike |
 | P-08 | Correo de contacto para el User-Agent de SEC EDGAR (la SEC lo exige; mandar el correo de Kike a un tercero requiere que él lo pida explícitamente) | CONOCIMIENTO | **Pendiente de Kike**: bloquea EDGAR, Form 4 y los 6-K de TSMC/UMC/ASE |
