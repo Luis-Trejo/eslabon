@@ -1,5 +1,5 @@
-# Etapa 1 — Lambdas de datos: conectores de Alpaca y Tiingo (bronze) y transformador a silver.
-# Código: src/eslabon/conectores/{comun,alpaca,tiingo}/ y src/eslabon/silver/. Ver infra/README.md, "Etapa 1".
+# Etapa 1 — Lambdas de datos: conectores de Alpaca, Tiingo y FRED (bronze) y transformador a silver.
+# Código: src/eslabon/conectores/{comun,alpaca,tiingo,fred}/ y src/eslabon/silver/. Ver infra/README.md, "Etapa 1".
 #
 # Empaquetado (medido el 2026-10-22):
 # - Código: un zip de src/ SIN backtest/estrategias/riesgo/validacion/datos/taiwan (~0.1 MB). Los conectores solo
@@ -28,6 +28,16 @@ locals {
   ssm_tiingo = [
     "arn:${local.particion}:ssm:${local.region}:${local.cuenta}:parameter${local.ssm_prefijo}/tiingo/token",
   ]
+  ssm_fred = [
+    "arn:${local.particion}:ssm:${local.region}:${local.cuenta}:parameter${local.ssm_prefijo}/fred/api_key",
+  ]
+
+  # Series de FRED (config/fred_series.json): el conector las recibe en ESLABON_FRED_SERIES y la tabla de Glue
+  # macro_diaria las usa como enum de partition projection. Cambiar la lista pasa por un plan revisado.
+  fred_cfg       = jsondecode(file("${path.module}/../../config/fred_series.json"))
+  fred_series    = [for s in local.fred_cfg.series : s.id]
+  fred_compacto  = jsonencode({ version = local.fred_cfg.version, series = local.fred_series })
+  conectores_ssm = { alpaca = local.ssm_alpaca, tiingo = local.ssm_tiingo, fred = local.ssm_fred }
 
   etapa1 = {
     alpaca = {
@@ -59,9 +69,23 @@ locals {
         ESLABON_UNIVERSO      = local.universo_compacto
       }
     }
+    fred = {
+      nombre      = "${local.prefijo}-fred-conector"
+      descripcion = "FRED/ALFRED: series macro diarias con vintages point-in-time a bronze (60 peticiones/min)."
+      handler     = "eslabon.conectores.fred.handler.handler"
+      memoria     = 256
+      timeout     = 900
+      flujo       = "macro-fred"
+      capas       = []
+      entorno = {
+        ESLABON_BUCKET_BRONZE = aws_s3_bucket.bronze.bucket
+        ESLABON_SSM_PREFIJO   = local.ssm_prefijo
+        ESLABON_FRED_SERIES   = local.fred_compacto
+      }
+    }
     silver = {
       nombre      = "${local.prefijo}-silver-transformador"
-      descripcion = "Bronze -> silver Parquet (barras diarias y acciones corporativas) con calendario XNYS."
+      descripcion = "Bronze -> silver Parquet (barras diarias, acciones corporativas, macro_diaria) con calendario XNYS."
       handler     = "eslabon.silver.handler.handler"
       memoria     = 1024
       timeout     = 900
@@ -132,7 +156,7 @@ resource "aws_iam_role" "etapa1" {
 
 # Escritura en bronze SOLO a los prefijos de cada fuente; lectura de lo mismo (índice, estado, manifiestos).
 data "aws_iam_policy_document" "conector" {
-  for_each = { alpaca = local.ssm_alpaca, tiingo = local.ssm_tiingo }
+  for_each = local.conectores_ssm
 
   statement {
     sid       = "Logs"
@@ -201,13 +225,15 @@ data "aws_iam_policy_document" "silver_transformador" {
   }
 
   statement {
-    sid     = "LeeBronzeDePrecios"
+    sid     = "LeeBronzeDePreciosYMacro"
     actions = ["s3:GetObject"]
     resources = [
       "${aws_s3_bucket.bronze.arn}/bronze/alpaca/*",
       "${aws_s3_bucket.bronze.arn}/bronze/tiingo/*",
+      "${aws_s3_bucket.bronze.arn}/bronze/fred/*",
       "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/alpaca/*",
       "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/tiingo/*",
+      "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/fred/*",
     ]
   }
 

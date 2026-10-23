@@ -126,3 +126,50 @@ resource "aws_glue_catalog_table" "silver" {
     }
   }
 }
+
+# macro_diaria (FRED/ALFRED, src/eslabon/silver/macro.py): una partición por serie; el enum sale de
+# config/fred_series.json (local.fred_series, en etapa1_lambdas.tf).
+resource "aws_glue_catalog_table" "macro_diaria" {
+  name          = "macro_diaria"
+  database_name = aws_glue_catalog_database.eslabon.name
+  description   = "Series macro de FRED point-in-time. Llave: serie + fecha + realtime_start. Qué se sabía el día D: realtime_start <= D <= realtime_end."
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "EXTERNAL"                  = "TRUE"
+    "projection.enabled"        = "true"
+    "projection.serie.type"     = "enum"
+    "projection.serie.values"   = join(",", local.fred_series)
+    "storage.location.template" = "s3://${aws_s3_bucket.silver.bucket}/silver/macro_diaria/serie=$${serie}/"
+    "classification"            = "parquet"
+  }
+
+  partition_keys {
+    name = "serie"
+    type = "string"
+  }
+
+  storage_descriptor {
+    location      = "s3://${aws_s3_bucket.silver.bucket}/silver/macro_diaria/"
+    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+
+    dynamic "columns" {
+      for_each = concat([
+        { nombre = "fecha", tipo = "date", comentario = "Fecha de la observación" },
+        { nombre = "valor", tipo = "double", comentario = "NULL = FRED publicó '.' (sin dato)" },
+        { nombre = "realtime_start", tipo = "date", comentario = "Desde cuándo se conocía este valor" },
+        { nombre = "realtime_end", tipo = "date", comentario = "Hasta cuándo (9999-12-31 = vigente)" },
+      ], local.columnas_procedencia)
+      content {
+        name    = columns.value.nombre
+        type    = columns.value.tipo
+        comment = columns.value.comentario
+      }
+    }
+  }
+}

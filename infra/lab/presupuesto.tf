@@ -20,6 +20,7 @@ locals {
     aws_iam_role.etapa1["alpaca"].name,
     aws_iam_role.etapa1["tiingo"].name,
     aws_iam_role.etapa1["silver"].name,
+    aws_iam_role.etapa1["fred"].name,
     aws_iam_role.scheduler_etapa1.name,
     aws_iam_role.backtest.name,
   ]
@@ -34,6 +35,7 @@ locals {
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-alpaca-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-tiingo-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-silver-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-fred-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-backtest-*",
   ]
 }
