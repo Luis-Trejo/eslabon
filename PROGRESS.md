@@ -28,10 +28,14 @@
 
 ## Próximo paso
 
-F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); quedan 10 familias. Pendiente técnico: subir
+F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); con D-028 quedan 22 de 24 familias. Ritmo
+(D-028): vigía diario + ronda lunes/miércoles/viernes + ejecución en fin de semana; **falta automatizarlo** (hoy la
+mesa corre solo cuando hay una sesión de Claude Code abierta). Pendiente técnico: subir
 los 4 registros de `data/f01/registro_intentos.jsonl` al registro en S3 (`registry/intentos/`, rol de backtest).
-Siguiente: plan para prender las programaciones diarias (silver llega a 2026-10-21; Kike aplica) y primera corrida
-de C1; la mesa sigue y Kike elige la próxima familia (candidata en `hipotesis/ideas.md`).
+**Plan listo para Kike:** `infra/lab/tfplan-programaciones` (0 add, 9 change, 0 destroy: 3 schedules a ENABLED + 4
+Lambdas reempaquetadas solo porque el zip incluye `mesa/` y `experimentos/`; conectores y silver sin cambios; 2
+políticas se releen con el mismo contenido). Kike corre `terraform -chdir=infra/lab apply tfplan-programaciones`;
+al día siguiente se cuadra que silver llegue a la última sesión en ambas fuentes. Luego: C1 y siguiente familia.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)

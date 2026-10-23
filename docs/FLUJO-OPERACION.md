@@ -38,7 +38,8 @@ Nadie toca nada. Si algo falla, llega alerta a tmle0506@gmail.com y el muro lo m
 | **Martes-jueves** | Observa el mercado en el muro; anota en la Bitácora lo que le llame la atención | Datos → variables → backtest con costos reales → validación (fuera de muestra, por régimen, N de intentos) |
 | **Viernes** | Lee el reporte de una página y **decide**: archivar, iterar o pasar a paper | Reporte + lección en `LECCIONES.md` + intento en el registro de S3 + `PROGRESS.md` |
 
-Reglas: una familia de hipótesis cada 2-4 semanas (máx. 12 al año, D-019); nada se salta el pre-registro; archivar
+Reglas: hasta 2 familias por semana, máx. 24 al año, ejecutadas el fin de semana (D-028, reemplaza "una cada 2-4
+semanas, máx. 12" de D-019); mesa: vigía diario + ronda completa lunes, miércoles y viernes; nada se salta el pre-registro; archivar
 también es avance.
 
 ## 4. El mes y el trimestre

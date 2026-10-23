@@ -44,6 +44,10 @@ Se guardan en `hipotesis/candidatas/` (git) y en S3; las aprobadas pasan a pre-r
 
 ## 5. Ritmo
 
+> **Vigente desde D-028 (2026-10-23)** — reemplaza la tabla de abajo: vigía diario ligero (eventos y anomalías, sin
+> Astra) cuando haya datos frescos; ronda completa lunes, miércoles y viernes; Kike decide cuando haya candidata en
+> "probar" (máx. 2/semana); ejecución el fin de semana; 24 familias al año.
+
 | Cuándo | Qué | Quién |
 |---|---|---|
 | Diario (automático) | Cada analista revisa lo nuevo y deja 0-2 tarjetas | Analistas |
