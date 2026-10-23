@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESLABÓN · Flujo de operación</title>
+<style>
+  :root{--fondo:#04060b;--panel:rgba(9,14,24,.82);--borde:#16233c;--texto:#c9d6ea;--tenue:#5b6a85;
+    --cian:#38e8d0;--azul:#38bdf8;--ambar:#f5b544;--verde:#34d399;--rojo:#f8716a;--morado:#a78bfa;
+    --mono:'Cascadia Code','Consolas',ui-monospace,monospace;--sans:'Segoe UI',system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0b1a2e 0,var(--fondo) 60%);color:var(--texto);
+    font-family:var(--sans);font-size:clamp(14px,1vw,20px);min-height:100vh}
+  header{display:flex;align-items:baseline;gap:18px;padding:22px 32px 10px}
+  .logo{font-family:var(--mono);letter-spacing:.44em;color:var(--cian);font-size:1.3em}
+  .sub{font-family:var(--mono);color:var(--tenue);font-size:.8em;letter-spacing:.12em}
+  nav{display:flex;flex-wrap:wrap;gap:8px;padding:6px 32px 14px}
+  nav button{font-family:var(--mono);font-size:.78em;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);
+    background:var(--panel);border:1px solid var(--borde);border-radius:8px;padding:9px 14px;cursor:pointer}
+  nav button.activo{color:var(--fondo);background:var(--cian);border-color:var(--cian)}
+  main{padding:0 32px 40px}
+  section{display:none;animation:entra .35s ease}
+  section.activo{display:block}
+  @keyframes entra{from{opacity:0;transform:translateY(6px)}}
+  h2{font-family:var(--mono);font-size:.95em;letter-spacing:.28em;text-transform:uppercase;color:var(--cian);margin:6px 0 14px}
+  p.lead{max-width:1100px;line-height:1.55;color:#aebbd2;margin:0 0 18px}
+  .rejilla{display:grid;gap:14px}
+  .r4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .tarjeta{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .tarjeta::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(56,232,208,.07) 50%,transparent 70%);
+    background-size:220% 100%;animation:barrido 6s linear infinite;pointer-events:none}
+  @keyframes barrido{from{background-position:195% 0}to{background-position:-95% 0}}
+  .et{font-family:var(--mono);font-size:.72em;letter-spacing:.26em;text-transform:uppercase;color:var(--tenue)}
+  .tarjeta h3{margin:6px 0 8px;font-size:1.15em;color:#e6f2ff}
+  .tarjeta ul{margin:6px 0 0 18px;padding:0;line-height:1.5}
+  .pill{display:inline-block;font-family:var(--mono);font-size:.7em;letter-spacing:.12em;padding:3px 8px;border-radius:999px;border:1px solid}
+  .nube{color:var(--azul);border-color:rgba(56,189,248,.5)} .kike{color:var(--ambar);border-color:rgba(245,181,68,.5)}
+  .agente{color:var(--cian);border-color:rgba(56,232,208,.5)} .riesgo{color:var(--rojo);border-color:rgba(248,113,106,.5)}
+  .ml{color:var(--morado);border-color:rgba(167,139,250,.5)}
+  /* línea del día */
+  .linea{position:relative;margin:30px 0 10px;height:120px}
+  .linea .eje{position:absolute;left:0;right:0;top:56px;height:2px;background:linear-gradient(90deg,var(--borde),var(--cian),var(--borde))}
+  .punto{position:absolute;top:44px;transform:translateX(-50%);cursor:pointer;text-align:center;width:110px}
+  .punto .b{width:26px;height:26px;border-radius:50%;margin:0 auto;background:var(--fondo);border:2px solid var(--azul);box-shadow:0 0 14px rgba(56,189,248,.35)}
+  .punto.sel .b{background:var(--cian);border-color:var(--cian);box-shadow:0 0 22px rgba(56,232,208,.7)}
+  .punto .h{font-family:var(--mono);font-size:.75em;color:var(--tenue);margin-top:8px}
+  .punto .n{font-size:.78em;color:#dbe7f8;margin-top:2px}
+  .detalle{background:var(--panel);border:1px solid var(--borde);border-left:3px solid var(--cian);border-radius:10px;padding:14px 18px;min-height:96px;line-height:1.55}
+  .detalle b{color:#e6f2ff}
+  /* rueda */
+  .rueda-cont{display:grid;grid-template-columns:minmax(320px,560px) 1fr;gap:22px;align-items:center}
+  svg text{font-family:var(--mono);fill:#dbe7f8}
+  .nodo{cursor:pointer}
+  .nodo circle{fill:#071222;stroke:var(--azul);stroke-width:2;transition:all .2s}
+  .nodo.sel circle{fill:var(--cian);stroke:var(--cian)}
+  .nodo.sel text.num{fill:var(--fondo)}
+  .dias{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  /* compuerta ML */
+  .chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--borde);border-radius:10px;margin-bottom:10px;cursor:pointer;background:var(--panel)}
+  .chk input{width:20px;height:20px;accent-color:var(--cian);margin-top:2px}
+  .compuerta{font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:14px 18px;border-radius:10px;margin-top:8px;text-align:center;border:1px solid var(--rojo);color:var(--rojo)}
+  .compuerta.abierta{border-color:var(--verde);color:var(--verde);box-shadow:0 0 24px rgba(52,211,153,.25)}
+  table{width:100%;border-collapse:collapse;font-size:.92em}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--borde);vertical-align:top}
+  th{font-family:var(--mono);font-size:.72em;letter-spacing:.2em;text-transform:uppercase;color:var(--tenue)}
+  .pie{margin-top:24px;font-family:var(--mono);font-size:.72em;color:var(--tenue);letter-spacing:.08em}
+</style>
+</head>
+<body>
+<header><span class="logo">ESLABÓN</span><span class="sub">FLUJO DE OPERACIÓN · CÓMO ITERAMOS, QUIÉN DECIDE, CUÁNDO ENTRA EL ML</span></header>
+<nav id="nav">
+  <button data-s="general" class="activo">1 · Vista general</button>
+  <button data-s="dia">2 · El día</button>
+  <button data-s="semana">3 · La semana (rueda)</button>
+  <button data-s="mes">4 · Mes y trimestre</button>
+  <button data-s="ml">5 · ¿Cuándo ML?</button>
+  <button data-s="quien">6 · Quién hace qué</button>
+  <button data-s="memoria">7 · Memoria</button>
+</nav>
+<main>
+
+<section id="general" class="activo">
+  <h2>Cuatro relojes</h2>
+  <p class="lead">Eslabón se mueve con cuatro relojes. El diario corre solo en la nube; el semanal es donde tú y yo aprendemos
+  (una pregunta, una prueba honesta, un veredicto); el mensual revisa que no nos desviemos; el trimestral es donde se
+  toman las decisiones grandes. Haz clic en las pestañas para ver cada uno.</p>
+  <div class="rejilla r4">
+    <div class="tarjeta"><span class="pill nube">NUBE</span><h3>Diario</h3>Junta datos, calcula señales, pasa por el gestor de riesgo, opera en paper y avisa.<ul><li>Sin intervención</li><li>Alertas a tu correo</li></ul></div>
+    <div class="tarjeta"><span class="pill kike">KIKE</span> <span class="pill agente">AGENTE</span><h3>Semanal · la rueda</h3>Tú eliges una pregunta; yo la pre-registro, la pruebo y te traigo un reporte de una página. Tú decides.<ul><li>1 familia de hipótesis cada 2-4 semanas</li><li>Archivar también es avance</li></ul></div>
+    <div class="tarjeta"><span class="pill agente">AGENTE</span> <span class="pill ml">CONSEJO</span><h3>Mensual</h3>Otro modelo revisa todo a ciegas; revisamos gasto, universo, lecciones y deriva.</div>
+    <div class="tarjeta"><span class="pill kike">KIKE</span><h3>Trimestral</h3>Se abre la "bóveda" de datos frescos una sola vez por hipótesis. Tú decides si algo pasa de paper a dinero real.</div>
+  </div>
+</section>
+
+<section id="dia">
+  <h2>El día · automático</h2>
+  <p class="lead">Horas de Nueva York (ET). CDMX va 2 horas antes hasta el 1 de noviembre de 2026 y 1 hora antes después. Toca cada punto.</p>
+  <div class="linea" id="linea"><div class="eje"></div></div>
+  <div class="detalle" id="detDia"></div>
+</section>
+
+<section id="semana">
+  <h2>La semana · la rueda</h2>
+  <div class="rueda-cont">
+    <svg viewBox="0 0 520 520" id="rueda" aria-label="Rueda de investigación"></svg>
+    <div><div class="detalle" id="detRueda"></div>
+      <div class="dias">
+        <div class="tarjeta"><span class="et">Lunes</span><h3>Pregunta</h3><span class="pill kike">KIKE</span> eliges · <span class="pill agente">AGENTE</span> pre-registra</div>
+        <div class="tarjeta"><span class="et">Mar · Jue</span><h3>Prueba</h3><span class="pill agente">AGENTE</span> datos → backtest → validación · <span class="pill kike">KIKE</span> observas y anotas</div>
+        <div class="tarjeta"><span class="et">Viernes</span><h3>Veredicto</h3><span class="pill kike">KIKE</span> archivar · iterar · paper · <span class="pill agente">AGENTE</span> lección y registro</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="mes">
+  <h2>Mes y trimestre</h2>
+  <div class="rejilla r4">
+    <div class="tarjeta"><span class="et">Cada mes</span><h3>Consejo de revisión</h3>Un modelo distinto (p. ej. Fable) revisa el proceso completo sin ver mis conclusiones. Busca sesgos, contradicciones y deriva del objetivo.</div>
+    <div class="tarjeta"><span class="et">Cada mes</span><h3>Higiene</h3><ul><li>Gasto vs tope de 50 USD</li><li>Universo con lo que existía cada día</li><li>Lecciones consolidadas</li><li>Mapa de persistencia revisado</li></ul></div>
+    <div class="tarjeta"><span class="et">Cada trimestre</span><h3>La bóveda</h3>El trimestre que cierra se sella como datos que nadie ha visto. Cada hipótesis puede consultarla <b>una vez</b> y solo recibe "pasa / no pasa". Es la prueba más honesta antes del paper o del dinero real.</div>
+    <div class="tarjeta"><span class="et">Cada trimestre</span><h3>Decisiones grandes</h3>Paper → dinero real (5 → 10 → 20 mil pesos), abrir un mercado nuevo, gastar en datos. <span class="pill kike">SIEMPRE TÚ</span></div>
+  </div>
+</section>
+
+<section id="ml">
+  <h2>¿Cuándo entra el machine learning?</h2>
+  <p class="lead">El ML no es el punto de partida: es una herramienta que tiene que ganarse su lugar. Marca lo que ya se cumple y mira la compuerta.</p>
+  <div class="rejilla" style="grid-template-columns:minmax(320px,1fr) minmax(320px,1fr)">
+    <div id="gates"></div>
+    <div>
+      <div class="compuerta" id="compuerta">Compuerta cerrada</div>
+      <div class="tarjeta" style="margin-top:14px"><span class="et">Cuando se abre, usamos</span>
+        <table>
+          <tr><th>Herramienta</th><th>Para qué</th></tr>
+          <tr><td>LightGBM en Fargate Spot</td><td>Modelos tabulares sobre features point-in-time</td></tr>
+          <tr><td>GPU por hora (Spot / RunPod)</td><td>Texto (FinBERT, embeddings), modelos fundacionales como línea base</td></tr>
+          <tr><td>Bedrock (Haiku batch)</td><td>Extraer eventos de noticias y reportes hacia el grafo; tutor del Aula</td></tr>
+          <tr><td>S3 Vectors</td><td>"¿Qué se sabía de X el día T?"</td></tr>
+          <tr><td>Athena</td><td>Consultas y el histórico del muro</td></tr>
+        </table>
+        <p style="margin:12px 0 0;color:#aebbd2">El modelo <b>solo se queda</b> si le gana fuera de muestra a una regla simple, neto de costos, y sobrevive al paper.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quien">
+  <h2>Quién hace qué</h2>
+  <table>
+    <tr><th>Actor</th><th>Hace</th><th>Nunca hace</th></tr>
+    <tr><td><span class="pill kike">KIKE</span></td><td>Elige preguntas, observa el mercado en el muro, anota en la Bitácora, decide veredictos, aprueba gastos, <i>terraform apply</i> y cualquier peso real</td><td>Programar u operar a mano</td></tr>
+    <tr><td><span class="pill agente">AGENTE</span></td><td>Construye, corre la rueda, reporta, mantiene la memoria del proyecto, te explica en el Aula</td><td>Dinero real, cambiar el NORTE, gastar sobre el tope, saltarse el pre-registro</td></tr>
+    <tr><td><span class="pill nube">NUBE</span></td><td>Corre los relojes diario e intradía, guarda todo, avisa</td><td>Decidir fuera de las reglas aprobadas</td></tr>
+    <tr><td><span class="pill riesgo">GESTOR DE RIESGO</span></td><td>Tiene la última palabra antes de cualquier orden: topes por posición, tema, capa, pérdida diaria y kill switch</td><td>Ceder ante un modelo</td></tr>
+  </table>
+</section>
+
+<section id="memoria">
+  <h2>Cómo no se pierde nada</h2>
+  <p class="lead">Ningún chat se acuerda del anterior. Por eso cada paso deja su rastro en un lugar fijo, y cada sesión nueva arranca leyendo 3 KB de estado.</p>
+  <table>
+    <tr><th>Cuando pasa esto…</th><th>…queda en</th></tr>
+    <tr><td>Decidimos algo</td><td><code>docs/DECISIONES.md</code> (numerado, nunca se borra)</td></tr>
+    <tr><td>Aprendemos algo</td><td><code>docs/LECCIONES.md</code> (con su evidencia)</td></tr>
+    <tr><td>Corremos una prueba</td><td>Registro de intentos en S3 (cuenta para el Deflated Sharpe)</td></tr>
+    <tr><td>Avanzamos</td><td><code>PROGRESS.md</code> y <code>estado/rebanadas.json</code></td></tr>
+    <tr><td>Llega un dato</td><td>bronze (crudo intocable) → silver → gold</td></tr>
+    <tr><td>Tú observas algo</td><td>Bitácora → candidata a hipótesis</td></tr>
+    <tr><td>Se abre un chat nuevo</td><td>Hook de arranque + <code>docs/FLUJO-OPERACION.md</code></td></tr>
+  </table>
+</section>
+
+<div class="pie">Fuente de verdad: docs/FLUJO-OPERACION.md · Eslabón · 2026-10-22</div>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('activo', x === b));
+    document.querySelectorAll('main section').forEach((s) => s.classList.toggle('activo', s.id === b.dataset.s));
+  }));
+
+  const dia = [
+    ['08:00', 'Taiwán', 'CDMX 08:00 y 20:00 · Lambda <b>eslabon-taiwan-archivador</b> guarda las ventas mensuales de ~2,650 empresas de Taiwán en bronze.', 4],
+    ['09:15', 'Captura', 'Arranca la captura intradía en Fargate (solo si el escenario B sobrevive a su prueba). Precios del día → DynamoDB → muro.', 14],
+    ['09:30', 'Apertura', 'Se ejecutan en <b>paper</b> (Alpaca) las órdenes que el gestor de riesgo aprobó la noche anterior.', 24],
+    ['10:00', 'Conciliación', 'Se compara lo que se llenó contra lo esperado. Si no cuadra, alerta a tu correo.', 34],
+    ['16:00', 'Cierre', 'Cierra la bolsa de Nueva York. El escenario B cerró sus posiciones a las 15:45.', 50],
+    ['18:30', 'Precios', 'Lambdas de <b>Alpaca y Tiingo</b> bajan los precios del día (Tiingo en tandas por su límite gratis) → bronze.', 64],
+    ['21:00', 'Silver/Gold', 'Bronze → <b>silver</b> (limpio, verificado) → <b>gold</b> (features con fecha de disponibilidad, universo de cada día).', 76],
+    ['21:30', 'Decisión', 'Las estrategias en paper calculan sus pesos → <b>gestor de riesgo</b> (topes, kill switch) → órdenes para mañana.', 87],
+    ['21:45', 'Estado', 'El resumen del día va al <b>muro</b> y las alertas a tu correo. Tú lo revisas cuando quieras.', 97],
+  ];
+  const linea = $('#linea');
+  dia.forEach(([h, n, d, pos], i) => {
+    const p = document.createElement('div');
+    p.className = 'punto'; p.style.left = pos + '%';
+    p.innerHTML = `<div class="b"></div><div class="h">${h}</div><div class="n">${n}</div>`;
+    p.onclick = () => { document.querySelectorAll('.punto').forEach((x) => x.classList.remove('sel')); p.classList.add('sel'); $('#detDia').innerHTML = `<b>${h} ET · ${n}</b><br>${d}`; };
+    linea.appendChild(p); if (i === 0) p.click();
+  });
+
+  const pasos = [
+    ['Pregunta', 'Una hipótesis concreta: tuya (de la Bitácora) o mía. Ej.: "¿las chicas de energía reaccionan días después que NVDA?"'],
+    ['Pre-registro', 'Antes de ver resultados escribimos qué esperamos, cómo se mide y cuándo se descarta. Evita engañarnos.'],
+    ['Datos', '¿Tenemos los datos con su fecha de disponibilidad? Si no, se piden o se construyen (bronze → silver → gold).'],
+    ['Variables', 'Las señales que calculamos, solo con lo que se sabía ese día.'],
+    ['Backtest', 'Simulación con costos reales de tu broker y tu capital, pasando por el gestor de riesgo.'],
+    ['Validación', 'Fuera de muestra, por régimen (antes de 2020 vs era IA), contando todos los intentos (Deflated Sharpe).'],
+    ['Veredicto', 'Tú decides: archivar, iterar o pasar a paper. Archivar también es avance.'],
+    ['Paper', 'Corre en vivo con dinero ficticio mínimo 3 meses. Se compara contra lo que predijo el backtest.'],
+    ['Lección', 'Lo aprendido queda en LECCIONES.md con su evidencia, gane o pierda, y alimenta la siguiente pregunta.'],
+  ];
+  const svg = $('#rueda'), ns = 'http://www.w3.org/2000/svg', cx = 260, cy = 260, R = 190;
+  const anillo = document.createElementNS(ns, 'circle');
+  Object.entries({ cx, cy, r: R, fill: 'none', stroke: '#16233c', 'stroke-width': 2, 'stroke-dasharray': '6 6' }).forEach(([k, v]) => anillo.setAttribute(k, v));
+  svg.appendChild(anillo);
+  const centro = document.createElementNS(ns, 'text');
+  centro.setAttribute('x', cx); centro.setAttribute('y', cy); centro.setAttribute('text-anchor', 'middle');
+  centro.setAttribute('font-size', '16'); centro.setAttribute('fill', '#38e8d0'); centro.textContent = 'LA RUEDA';
+  svg.appendChild(centro);
+  pasos.forEach(([n, d], i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / pasos.length, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+    const g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'nodo');
+    g.innerHTML = `<circle cx="${x}" cy="${y}" r="30"></circle><text class="num" x="${x}" y="${y + 6}" text-anchor="middle" font-size="18">${i + 1}</text><text x="${x}" y="${y + (Math.sin(a) > 0.3 ? 50 : -40)}" text-anchor="middle" font-size="13">${n}</text>`;
+    g.onclick = () => { document.querySelectorAll('.nodo').forEach((z) => z.classList.remove('sel')); g.classList.add('sel'); $('#detRueda').innerHTML = `<b>${i + 1} · ${n}</b><br>${d}`; };
+    svg.appendChild(g); if (i === 0) g.dispatchEvent(new Event('click'));
+  });
+
+  const gates = [
+    'La rueda ya corrió con reglas simples sobre datos reales (tendencia C1 e interruptor de burbuja H-IA5 con veredicto).',
+    'Hay features en gold con fecha de disponibilidad y un universo sin sesgo de selección.',
+    'Existe una hipótesis pre-registrada donde el ML compite contra una línea base simple con los mismos datos.',
+    'El presupuesto de intentos del año lo permite (cada entrenamiento cuenta).',
+  ];
+  const cont = $('#gates');
+  gates.forEach((t) => {
+    const l = document.createElement('label'); l.className = 'chk';
+    l.innerHTML = `<input type="checkbox"><span>${t}</span>`;
+    l.querySelector('input').onchange = () => {
+      const ok = [...cont.querySelectorAll('input')].every((c) => c.checked);
+      $('#compuerta').classList.toggle('abierta', ok);
+      $('#compuerta').textContent = ok ? 'Compuerta abierta: el ML puede entrar a competir' : 'Compuerta cerrada';
+    };
+    cont.appendChild(l);
+  });
+</script>
+</body>
+</html>

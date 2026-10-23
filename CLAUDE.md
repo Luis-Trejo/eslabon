@@ -57,6 +57,7 @@ leer `NORTE.md` y `PROGRESS.md`.
 | Decisiones y propuestas | `docs/DECISIONES.md` |
 | Lecciones aprendidas (con evidencia) | `docs/LECCIONES.md` — antes de proponer algo, revisa que no contradiga una lección vigente |
 | Mapa de persistencia y huecos | `docs/PERSISTENCIA.md` |
+| Flujo de operación (relojes diario/semanal/mensual/trimestral, compuerta de ML, quién hace qué) | `docs/FLUJO-OPERACION.md` (lámina para Kike: `docs/laminas/flujo-operacion.html`) |
 | Diseño funcional (rueda, escenarios A/B, modelo de conocimiento) | `docs/FUNCIONAL.md` |
 | Arquitectura vigente (nube) | `docs/ARQUITECTURA-NUBE.md` (el `ARQUITECTURA.md` v1 queda como antecedente) |
 | Fases y criterios de salida | `docs/PLAN.md` |
