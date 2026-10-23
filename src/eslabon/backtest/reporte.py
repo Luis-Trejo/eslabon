@@ -155,12 +155,13 @@ def generar_reporte(
 
 def registrar_corrida(
     registro: RegistroIntentos, familia: str, configuracion: Mapping[str, Any], reporte: Reporte,
-    hipotesis: str | None = None, notas: str = "",
+    hipotesis: str | None = None, notas: str = "", *, datos: Mapping[str, Any] | None = None,
+    semilla: int | None = None, commit: str | None = None,
 ) -> dict[str, Any]:
     """Toda corrida suma al N (incluidas las que fallan). Convención de `eslabon.validacion`: `sharpe` va por
-    periodo (para la varianza del DSR) y `sharpe_anual` anualizado."""
+    periodo (para la varianza del DSR) y `sharpe_anual` anualizado. `datos` = snapshot/rango de datos usados."""
     m = reporte.metricas
     return registro.registrar(familia, configuracion, {
         "sharpe": m["sharpe_por_periodo"], "sharpe_anual": m["sharpe"], "cagr": m["cagr"],
         "max_drawdown": m["max_drawdown"], "costo_total": m["costo_total"], "anios": m["anios"],
-    }, hipotesis=hipotesis, notas=notas)
+    }, hipotesis=hipotesis, notas=notas, datos=datos, semilla=semilla, commit=commit)
