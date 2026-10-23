@@ -28,9 +28,10 @@
 
 ## Próximo paso
 
-F01: conjunto de eventos listo desde EDGAR (111 de 129 válidos; serie propia cuadra 0.0 %; `docs/hipotesis/F01-datos.md`).
-Kike confirma 2 puntos (guía en NT$ 2016-01..2017-06: fuera o enmienda 2; hora del encabezado `.hdr.sgml` de
-EDGAR) y luego se corre la prueba primaria **una sola vez** sobre validación.
+F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); quedan 10 familias. Pendiente técnico: subir
+los 4 registros de `data/f01/registro_intentos.jsonl` al registro en S3 (`registry/intentos/`, rol de backtest).
+Siguiente: plan para prender las programaciones diarias (silver llega a 2026-10-21; Kike aplica) y primera corrida
+de C1; la mesa sigue y Kike elige la próxima familia (candidata en `hipotesis/ideas.md`).
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)
