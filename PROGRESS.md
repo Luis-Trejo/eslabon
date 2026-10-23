@@ -3,7 +3,7 @@
 > Protocolo: se lee al inicio de cada sesión (después de `docs/NORTE.md`) y se actualiza al cerrar cada paso. Las
 > secciones **Estado actual** y **Próximo paso** son cortas y siempre vigentes; el historial va en **Done**.
 
-## Estado actual (2026-10-22, 21:50 CDMX)
+## Estado actual (2026-10-23, 08:00 CDMX)
 
 - Diseño completo (fase 0) y arquitectura AWS serverless **desplegada**: etapa 0 (D-021) y etapa 1 aplicadas por Kike.
 - **Datos reales en la nube:** bronze con Taiwán diario (Lambda 08:00/20:00), Alpaca y Tiingo diarios de 72 tickers
@@ -18,11 +18,16 @@
 - Pendientes de Kike: P-08 correo SEC, P-10 topes de tokens, P-11 freno del archivador; borrar
   `~/.aws/notas-pegadas-*.txt` y `~/.aws/credentials.respaldo-*` (contienen llaves en texto plano).
 
+- **Mesa de analistas (D-024):** corre con suscripciones. Codex CLI 0.164.0 instalado en `.herramientas/` (ya con
+  sesión de ChatGPT Plus); GPT-6 Astra `xhigh` probado de punta a punta (`src/eslabon/mesa/`, primera tarjeta en
+  `hipotesis/candidatas/2026-10-23/`). Subagentes de Claude en `.claude/agents/`. Gemini fuera del v0 (P-13).
+  Suite: 183 pruebas en verde.
+
 ## Próximo paso
 
-**2026-10-23 con Kike:** decidir modelos y dónde corre el equipo de analistas (`docs/EQUIPO-ANALISTAS.md` §6:
-API por Bedrock vs suscripciones que ya paga; Kike traerá capturas de precios; verificar precios oficiales). Luego:
-primera corrida real de la estrategia de tendencia (C1) sobre silver y plan para prender las programaciones diarias.
+Primera ronda completa de la mesa con un paquete real (resumen de silver de la semana): analista-semis,
+analista-cuant, macro (Astra) → escéptico (Fable) → tarjeta para Kike. Luego: primera corrida real de C1 sobre
+silver y plan para prender las programaciones diarias.
 
 ## Plan nocturno (2026-10-22)
 
@@ -42,6 +47,9 @@ primera corrida real de la estrategia de tendencia (C1) sobre silver y plan para
 | 9 | Conector de holdings de ETFs (universo point-in-time) si los términos lo permiten | Pendiente |
 
 ## Done
+
+- 2026-10-23 · Mesa de analistas v0 por suscripciones (D-024): Codex CLI + Astra, subagentes de Claude, esquema de
+  tarjeta, tope diario; investigación `docs/investigacion/16-clis-suscripciones.md`. Bedrock descartado (cuotas en 0).
 
 - 2026-10-22 · CodeCommit `eslabon` creado (CodeCommit volvió a GA el 2025-11-24) y configurado como `origin` con el
   helper de credenciales del perfil `default`; GitHub `Luis-Trejo/eslabon` (privado) como espejo.

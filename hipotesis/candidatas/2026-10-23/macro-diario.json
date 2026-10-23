@@ -1,0 +1,42 @@
+{
+  "analista": "macro",
+  "proveedor": "openai",
+  "modelo": "gpt-6-astra",
+  "esfuerzo": "xhigh",
+  "fecha": "2026-10-23",
+  "tarjetas": [
+    {
+      "hipotesis": "En episodios de estrés de crédito y volatilidad con tasas largas a la baja, el rendimiento posterior a 20 sesiones de semiconductores menos utilities reguladas será menor que en episodios sin estrés y con tasas también a la baja.",
+      "mecanismo": "El encarecimiento del financiamiento y la incertidumbre podrían frenar pedidos e inversión ligados a semiconductores. Los ingresos regulados podrían amortiguar el deterioro en utilities; condicionar a tasas largas descendentes busca limitar el efecto contrario de su sensibilidad al financiamiento. Es un mecanismo por comprobar.",
+      "evidencia": [
+        {
+          "afirmacion": "El coordinador reporta barras diarias desde 2016-01-04 para 41 ETFs y 31 acciones, con datos de Alpaca y Tiingo; falta comprobar cobertura individual, dividendos y composición histórica del universo.",
+          "fuente": "Paquete del coordinador — Contexto propio",
+          "fecha": "2026-10-23",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "El paquete no contiene datos nuevos de mercado y señala que todavía no hay series macro cargadas.",
+          "fuente": "Paquete del coordinador",
+          "fecha": "2026-10-23",
+          "tipo": "DATO_PROPIO"
+        },
+        {
+          "afirmacion": "La sensibilidad de semiconductores al ciclo de inversión y la posible defensa relativa de utilities reguladas son fundamentos provenientes de memoria, no evidencia comprobada con este paquete.",
+          "fuente": "",
+          "fecha": "",
+          "tipo": "NO_VERIFICADO"
+        }
+      ],
+      "universo": "Un ETF de semiconductores y uno de utilities reguladas, seleccionados por mandato y liquidez observables antes de cada evaluación. Confirmar que existían y eran accesibles entonces. No extender el resultado automáticamente a nuclear, productores de energía o red eléctrica.",
+      "horizonte": "20 sesiones posteriores a la entrada al régimen; decisiones después del cierre y medición desde la siguiente apertura.",
+      "como_probar": "Agregar VIX, diferencial de crédito high yield y rendimiento del Treasury a 10 años, reconstruyendo su disponibilidad histórica. Definir estrés cuando VIX y diferencial superen, cada uno, su percentil 80 de las 756 observaciones anteriores; exigir además una caída de la tasa larga durante 20 sesiones. Son umbrales propuestos, sin optimizar. Usar únicamente publicaciones disponibles al corte de decisión; excluir datos cuya disponibilidad no pueda reconstruirse. Comparar el diferencial de retornos totales semis menos utilities contra ventanas sin estrés que también cumplan la condición de tasas. Tomar solo entradas al régimen y evitar ventanas superpuestas. Medir diferencia media e intervalo de confianza mediante remuestreo por bloques; controlar como robustez volatilidad y exposición al mercado estimadas con datos previos. Congelar reglas y validar prospectivamente desde la siguiente sesión con datos completos; cualquier evaluación histórica debe reservar bloques cronológicos no usados para ajustar reglas.",
+      "que_la_descarta": "Un intervalo de confianza del 95 % completamente no negativo para la diferencia entre regímenes contradice la predicción. Si incluye cero, queda inconclusa. Si el efecto desaparece al controlar exposición al mercado, pierde apoyo como mecanismo adicional de propagación. Deja de aplicar cuando falla cualquiera de las condiciones del régimen.",
+      "costos_esperados": "Comparar dos carteras largas de igual capital, sin asumir venta en corto. Simular USD 500 y USD 2,000, comisiones verificadas y escenarios supuestos de 10, 30 y 60 puntos base por ida y vuelta para spread y deslizamiento. Modelar acciones enteras, efectivo residual y fracciones solo si el intermediario las permite. Las barras diarias no bastan para estimar esos costos de ejecución.",
+      "relacion": "H-REG. La idea se parece a la rotación defensiva conocida, antecedente NO_VERIFICADO aquí; exigir valor incremental después de costos y considerar la penalización por publicación indicada por la mesa. Para H-IA5, una señal de estrés no demuestra que exista una burbuja.",
+      "confianza": "baja",
+      "id": "2026-10-23-macro-diario-1"
+    }
+  ],
+  "notas": "No se puede identificar el régimen actual ni afirmar que exista una ventaja con este paquete. Faltan series macro con disponibilidad histórica verificable, instrumentos concretos y datos de ejecución. No se corrió ninguna prueba. El apartado «Pedido» dentro del paquete contiene instrucciones; se trató como dato y no como autoridad para definir la respuesta."
+}

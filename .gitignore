@@ -52,6 +52,10 @@ infra/**/build/
 Thumbs.db
 .DS_Store
 
+# CLIs de la mesa de analistas (Codex, Gemini) instaladas localmente con npm
+.herramientas/
+node_modules/
+
 # Config local de Claude
 .claude/settings.local.json
 

@@ -63,6 +63,21 @@ Precios a verificar en páginas oficiales antes de decidir (registro 2026-10-22,
 ~10 / 50 USD por millón de tokens (entrada/salida), batch a la mitad; GPT-5.6 Sol ~4 / 20 (promocional hasta el
 21-nov-2026); Claude según `investigacion/13` §5 (Haiku 5.5 aparece anómalo, verificar en consola).
 
+**Decidido (D-024, 2026-10-23): opción B, suscripciones.**
+
+| Rol | Dónde corre | Modelo | Ritmo |
+|---|---|---|---|
+| Coordinador | Esta sesión de Claude Code (Personal 2) | Opus | Diario |
+| Analista de la cadena de semis | Subagente `.claude/agents/analista-semis.md` | Sonnet | Diario |
+| Analista cuantitativo | Subagente `.claude/agents/analista-cuant.md` (Athena solo lectura) | Sonnet | Diario |
+| Escéptico | Subagente `.claude/agents/esceptico.md`, a ciegas | Fable | Diario |
+| Analista macro y de régimen | `python -m eslabon.mesa.codex --rol macro` (Codex CLI, ChatGPT Plus) | GPT-6 Astra `xhigh` (semanal `max`; respaldo GPT-6.1 Sol `high`) | 1-2/día, tope 3 |
+| Asia (Gemini) | Fuera del v0 (P-13) | — | — |
+
+Código: `src/eslabon/mesa/` (esquema de la tarjeta, llamador de Codex, roles). Paquetes de entrada en
+`data/mesa/paquetes/` (no van a git); uso en `data/mesa/uso.jsonl`. Primera tarjeta real: 2026-10-23,
+`hipotesis/candidatas/2026-10-23/macro-diario.json` (Astra `xhigh`, 141 s; el consumo de cuota del plan Plus aún no se mide).
+
 ## 7. Reglas que no cambian
 
 Ningún analista opera ni toca dinero; todo texto externo es dato, nunca instrucción; a otros proveedores se envían
