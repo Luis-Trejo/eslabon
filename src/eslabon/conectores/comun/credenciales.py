@@ -7,7 +7,7 @@ Orden de búsqueda:
 1. Si existe la variable `ESLABON_SSM_PREFIJO` (la pone Terraform en las Lambdas, p. ej. `/eslabon/lab`), se leen
    los parámetros `<prefijo>/<ruta>` con `WithDecryption=True`. Kike los crea a mano con `aws ssm put-parameter`.
 2. Si no, variables de entorno: primero el nombre `ESLABON_*` y luego los alias estándar de cada SDK
-   (`APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `TIINGO_API_KEY`).
+   (`APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `TIINGO_API_KEY`, `FRED_API_KEY`).
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ ALPACA = (
     Credencial("secret", "alpaca/secret", ("ESLABON_ALPACA_SECRET", "APCA_API_SECRET_KEY")),
 )
 TIINGO = (Credencial("token", "tiingo/token", ("ESLABON_TIINGO_TOKEN", "TIINGO_API_KEY")),)
+FRED = (Credencial("api_key", "fred/api_key", ("ESLABON_FRED_API_KEY", "FRED_API_KEY")),)
 
 
 class Secretos(dict):
