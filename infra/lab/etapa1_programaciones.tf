@@ -48,6 +48,13 @@ locals {
       entrada     = { modo = "historico", origen = "scheduler" }
       descripcion = "Carga histórica de Tiingo: una tanda cada 65 min hasta completar; apagar al terminar."
     }
+    fred-diario = {
+      funcion     = "fred"
+      horario     = var.horario_fred
+      estado      = var.estado_programacion_fred
+      entrada     = { modo = "diario", origen = "scheduler" }
+      descripcion = "FRED diario: 9 series, ultimos 30 dias tal como se conocen hoy (vintage del dia), antes de silver."
+    }
     silver-diario = {
       funcion     = "silver"
       horario     = var.horario_silver

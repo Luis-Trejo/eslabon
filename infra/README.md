@@ -265,7 +265,8 @@ Permisos (mínimo privilegio): cada conector escribe/lee SOLO `bronze/<fuente>/`
 |---|---|---|
 | `eslabon-alpaca-diario` | 18:30 | Barras 1Day de las últimas ~2 semanas (captura correcciones), 1Min de SPY/QQQ del día, acciones corporativas de −10 a +90 días |
 | `eslabon-tiingo-diario` | 18:40, 19:40, 20:40 | ~72 tickers en tandas de ≤ 45 (cuota por hora); la 3.ª normalmente no gasta nada |
-| `eslabon-silver-diario` | 21:00 | Bronze → silver incremental |
+| `eslabon-fred-diario` | 18:15 | FRED: 9 series, últimos 30 días tal como se conocen hoy (`estado_programacion_fred`, ver "FRED y precios antes de 2016") |
+| `eslabon-silver-diario` | 21:00 | Bronze → silver incremental (precios y `macro_diaria`) |
 | `eslabon-tiingo-historico` | cada 65 min | Solo durante la carga histórica (`estado_backfill_tiingo`) |
 
 ## Costo mensual estimado (precios de `docs/investigacion/13`)
@@ -384,3 +385,116 @@ guarda todas las observaciones y el bucket silver es versionado.
 | Silver reescribe Parquet por año | Bucket versionado (30 días) y regenerable desde bronze (`reconstruir`) |
 | La capa administrada cambia de versión | ARN fijo en `capa_awssdkpandas_arn` (v31); subirla es un cambio revisado |
 | El freno ahora también detiene la ingesta diaria | Igual que Taiwán (P-11), pero los días de precios sí se recuperan con la carga incremental |
+
+## FRED y precios antes de 2016 (carril de fuentes, D-029)
+
+Alta: 2026-10-23. **Escrito y validado (`terraform validate` OK), NO planeado ni aplicado.** Detalle de la fuente en
+[`docs/investigacion/17-fred.md`](../docs/investigacion/17-fred.md).
+
+### Qué cambia en Terraform
+
+| Archivo | Recurso | Para qué |
+|---|---|---|
+| `etapa1_lambdas.tf` | Lambda `eslabon-fred-conector` (256 MB, 15 min, arm64, concurrencia 1) como una entrada más de `local.etapa1`: log group, rol `eslabon-fred-conector-rol`, política mínima (escribe/lee solo `bronze/fred/`, `_manifiestos/fred/`, `_contenido/fred/`, `_estado/fred/`; lee solo `/eslabon/lab/fred/api_key`; `kms:Decrypt` solo vía SSM y solo ese ARN), alarma de errores → SNS | Ingesta macro |
+| `etapa1_lambdas.tf` | Silver lee además `bronze/fred/*` y `bronze/_manifiestos/fred/*` | Tabla `macro_diaria` |
+| `etapa1_programaciones.tf` | `eslabon-fred-diario`, 18:15 ET L-V, **`DISABLED`** (`var.estado_programacion_fred`) | Foto diaria |
+| `athena.tf` | Tabla Glue `macro_diaria` con partition projection (`serie` enum de `config/fred_series.json`) | SQL sobre macro |
+| `presupuesto.tf` | +1 rol en `roles_frenables` y patrón `eslabon-fred-*` en `arns_roles_eslabon` (la política de bronze también le niega borrar) | El freno también lo detiene |
+
+Plan esperado (estimado, NO corrido): ~8 por agregar (Lambda, rol, política, log group, invoke config, alarma,
+schedule, tabla Glue) y cambios en sitio en: código de las 3 Lambdas de etapa 1 (zip nuevo), política de silver,
+política del scheduler de etapa 1, política del bucket bronze, acción y política del freno. **Nada se destruye**; si el
+plan muestra un destroy, no aplicar y avisar.
+
+Costo: **≈ 0.11 USD/mes** (casi todo es la alarma; ver `17-fred.md` §6). La carga pre-2016 de Tiingo usa la cuota
+gratuita que ya existe (sin costo de API) y < 0.02 USD de S3.
+
+### Pasos para Kike (en orden)
+
+1. **Crear la llave de FRED** (gratis): entra a <https://fredaccount.stlouisfed.org/login>, crea tu cuenta, ve a
+   *API Keys* → *Request API Key*, describe el uso ("investigación personal, sin publicación") y copia la llave
+   (32 caracteres en minúsculas).
+2. **Guardarla en SSM tú mismo** (nunca un agente; no queda en el historial). Con la función `Poner-Secreto` de la
+   etapa 1 (paso 3 de arriba):
+
+   ```powershell
+   Poner-Secreto /eslabon/lab/fred/api_key
+   ```
+
+   o directo (te pide el valor sin mostrarlo):
+
+   ```powershell
+   $s = Read-Host "Llave de FRED" -AsSecureString
+   $v = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+   aws ssm put-parameter --name /eslabon/lab/fred/api_key --type SecureString --value $v --overwrite --profile default --region us-east-1 | Out-Null
+   Remove-Variable v, s
+   aws ssm describe-parameters --parameter-filters "Key=Name,Values=/eslabon/lab/fred/api_key" --profile default --region us-east-1 --query "Parameters[].[Name,Type]" --output table
+   ```
+
+3. **Plan y apply** (con tu OK; antes, `scripts\empaquetar\capa_silver.py` si `build/capa-silver/` no existe):
+
+   ```powershell
+   terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -out=tfplan-fred
+   terraform -chdir=infra/lab show tfplan-fred   # revisar: ~8 por agregar, nada destruido
+   ```
+
+   y aplicar `tfplan-fred` como en las etapas anteriores.
+4. **Prueba chica de FRED** (1 serie, foto de hoy):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-fred-conector --payload '{\"series\":[\"DGS10\"]}' --cli-binary-format raw-in-base64-out --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+5. **Carga histórica de FRED** (todas las series, todos los vintages; ~20-100 peticiones, cabe en una invocación;
+   si la respuesta no dice `"completo": true`, repetir y sigue donde quedó):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-fred-conector --payload '{\"modo\":\"historico\"}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+6. **Carga de precios antes de 2016 (Tiingo).** Primero saca la lista de tickers que ya existían en enero de 2016 (los
+   que empezaron después no tienen nada antes y solo gastarían cuota):
+
+   ```powershell
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\pre2016.py --lista-backfill
+   ```
+
+   Imprime el evento (`{"modo":"historico","desde":"2000-01-01","hasta":"2016-01-29","simbolos":[...]}`). Guárdalo
+   en `evento.json` e invoca dos veces separadas por **más de una hora** (45 peticiones/h; ~72 tickers = 2 tandas),
+   **fuera de 18:40-20:40 ET** para no competir con el diario (comparten la cuota guardada en
+   `bronze/_estado/tiingo/_cuota/`):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-tiingo-conector --payload file://evento.json --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+   Sin `simbolos`, el payload `{"modo":"historico","desde":"2000-01-01","hasta":"2016-01-29"}` pide los 72; los que no
+   existían pueden quedar como fallidos (404) y disparar la alarma una vez: es esperado.
+7. **Silver**: invocar `eslabon-silver-transformador` con `{}` (incremental: entran los años 2000-2015 de Tiingo y
+   `macro_diaria`). Revisar `s3://eslabon-silver-881953411486/silver/_calidad/`: en el de precios,
+   `cobertura_fuentes.periodos_fuente_unica` debe listar 2000-2015 como solo Tiingo; en el `_macro.json`,
+   `imposibles` debe ser 0 y `series_con_revisiones` dice cuáles se revisan.
+8. **Cuadres** (solo SELECT en Athena):
+
+   ```powershell
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\pre2016.py
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\fred.py
+   ```
+
+   Criterios: empalme ene-2016 Tiingo vs Alpaca >= 99 % de cierres < 0.5 % (como L-014); saltos > 25 % pre-2016 se
+   revisan a mano (L-016, no se borran solos); DGS10 vs IEF con correlación <= -0.70; T10Y2Y vs DGS10 - DGS2 >= 95 %
+   con |dif| <= 0.02; 0 filas point-in-time imposibles. Reportes en `data/cuadres/` (no van a git).
+9. **Prender el diario de FRED** cuando los cuadres pasen:
+   `terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -var "estado_programaciones_etapa1=ENABLED" -var "estado_programacion_fred=ENABLED" -out=tfplan`
+   → revisar (solo cambia el schedule) → aplicar.
+
+### Advertencias
+
+- **Sesgo de selección (L-010):** extender hacia atrás el universo de HOY agrava el sesgo en acciones individuales
+  (sabemos quién sobrevivió y ganó). Los ETFs de referencia (SPY, sectores, TLT, IEF, HYG...) son la parte sana de la
+  historia 2000-2015; para acciones individuales sirve solo como contexto, nunca para elegir qué probar.
+- **Fuente única antes de 2016:** Alpaca empieza en 2016; esas barras no están cuadradas contra otra fuente (lo dice
+  el reporte de calidad). SMCI fuera de Nasdaq (L-013) y episodios parecidos pueden esconderse ahí.
+- **ICE BofA y Cboe tienen copyright:** uso interno; esas cifras no salen de la cuenta ni van a otros proveedores.
+- **FRED a las 4:16 pm ET:** un valor con `realtime_start = D` no se conocía al cierre de D; para señales al cierre
+  usar el vintage de D-1.

@@ -9,6 +9,13 @@ Variables de entorno (las pone Terraform):
 Evento: ver `eslabon.conectores.comun.evento`. Con ~72 tickers y 45 peticiones/hora, tanto el diario como el
 histórico necesitan **2 tandas** separadas por al menos una hora; Scheduler las dispara (diario 18:40, 19:40 y
 20:40 ET; histórico cada hora mientras su programación esté activa). Una tanda sin trabajo pendiente no gasta cuota.
+
+Historia antes de 2016: `{"modo": "historico", "desde": "2000-01-01", "hasta": "2016-01-29"}` reemplaza el
+`historico_desde` del universo (trabajo `historico-2000-01-01-<universo>-2016-01-29`). Tiingo regresa desde el inicio
+de cotización si es posterior a `desde`. El traslape con enero de 2016 es a propósito: es el empalme que cuadra
+`scripts/cuadres/pre2016.py` contra Alpaca. La cuota guardada en `bronze/_estado/tiingo/_cuota/` es la misma que usa
+el diario, así que no conviene correrlo entre 18:40 y 20:40 ET. Ojo (L-010): extender el universo de HOY hacia atrás
+agrava el sesgo de selección en acciones individuales; los ETFs de referencia son la parte sana.
 """
 
 from __future__ import annotations

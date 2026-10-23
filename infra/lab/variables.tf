@@ -91,6 +91,23 @@ variable "horario_silver" {
   default     = "cron(0 21 ? * MON-FRI *)"
 }
 
+variable "estado_programacion_fred" {
+  description = "ENABLED o DISABLED para la programación diaria de FRED. DISABLED hasta que Kike cree /eslabon/lab/fred/api_key y corra la carga histórica."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.estado_programacion_fred)
+    error_message = "Debe ser ENABLED o DISABLED."
+  }
+}
+
+variable "horario_fred" {
+  description = "Cron de Scheduler (America/New_York) del conector de FRED: después de las 18:00 ET (H.15 se actualiza ~16:15 ET) y antes de silver (21:00)."
+  type        = string
+  default     = "cron(15 18 ? * MON-FRI *)"
+}
+
 variable "capa_awssdkpandas_arn" {
   description = "Capa administrada AWS SDK for pandas (pandas, numpy, pyarrow) para Python 3.12 arm64. Versión 31 = 3.17.1 (2026-08-03), verificada el 2026-10-22."
   type        = string

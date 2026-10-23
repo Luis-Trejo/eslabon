@@ -22,6 +22,10 @@ Reglas:
 - **Incremental e idempotente:** procesa los manifiestos con fecha de ingesta >= la marca guardada (re-procesa el día
   de la marca) y fusiona con las particiones existentes; correrlo dos veces da el mismo resultado.
   `reconstruir=True` ignora la marca y las particiones existentes (silver se regenera desde bronze).
+- **Cobertura de fuentes** (`cobertura_fuentes` en el reporte de calidad): qué años de `barras_diarias` tienen una
+  sola fuente. Antes de 2016 solo existe Tiingo (Alpaca empieza en 2016): esas filas **no están cuadradas** contra
+  otra fuente y nadie debe tratarlas como si lo estuvieran (L-014 vale solo donde hay dos fuentes). Para los años
+  tocados en la corrida también lista los tickers que solo tiene una fuente.
 """
 
 from __future__ import annotations
@@ -68,6 +72,7 @@ TABLAS = {
 }
 LLAVE_ESTADO = "silver/_estado/transformacion.json"
 MAX_MUESTRAS = 20
+ANIO_INICIO_ALPACA = 2016  # Alpaca (SIP) no tiene barras antes de 2016: antes, Tiingo es fuente única
 
 
 def llave_particion(tabla: str, fuente: str, anio: int) -> str:
@@ -193,7 +198,8 @@ def transformar(
             existente = None if reconstruir else almacen.leer(destino)
             fusion = _fusionar(de_parquet(existente) if existente else [], filas, llave)
             almacen.escribir(destino, a_parquet(fusion, esquema), "application/vnd.apache.parquet")
-            particiones.append({"tabla": tabla, "particion": destino, "filas": len(fusion), "nuevas": len(filas)})
+            particiones.append({"tabla": tabla, "particion": destino, "filas": len(fusion), "nuevas": len(filas),
+                                "fuente": fuente, "anio": anio})
             if tabla == "barras_diarias":
                 huecos += _huecos(fusion, calendario, fuente)
 
@@ -208,6 +214,8 @@ def transformar(
         "particiones": particiones,
         "huecos": huecos[:MAX_MUESTRAS],
         "tickers_con_huecos": len(huecos),
+        "cobertura_fuentes": cobertura_fuentes(almacen, {(p["fuente"], p["anio"]) for p in particiones
+                                                         if p["tabla"] == "barras_diarias"}),
     }
     almacen.escribir(f"silver/_calidad/fecha={ahora:%Y-%m-%d}/{ahora:%H%M%S}Z.json",
                      json.dumps(resumen, ensure_ascii=False, default=str, indent=1).encode("utf-8"), "application/json")
@@ -229,3 +237,49 @@ def _huecos(filas: list[dict], calendario: Calendario, fuente: str) -> list[dict
             salida.append({"fuente": fuente, "ticker": t, "sesiones_faltantes": len(faltan),
                            "ejemplos": [str(d) for d in sorted(faltan)[:5]]})
     return salida
+
+
+def _tickers_particion(almacen, tabla: str, fuente: str, anio: int) -> set[str]:
+    contenido = almacen.leer(llave_particion(tabla, fuente, anio))
+    if contenido is None:
+        return set()
+    return set(pq.read_table(io.BytesIO(contenido), columns=["ticker"]).column("ticker").to_pylist())
+
+
+def cobertura_fuentes(almacen, tocadas: set[tuple[str, int]]) -> dict:
+    """Qué años de `barras_diarias` tienen una sola fuente (no cuadrables contra otra).
+
+    - `anios`: {anio: [fuentes]} de TODAS las particiones existentes (solo lista llaves: barato).
+    - `periodos_fuente_unica`: años con una sola fuente (p. ej. 2000-2015 solo Tiingo).
+    - `tickers_fuente_unica`: para los años tocados en esta corrida que sí tienen dos fuentes, tickers que solo
+      aparecen en una (p. ej. un ETF que Alpaca no tiene). Lee solo la columna `ticker`.
+    """
+    prefijo = "silver/barras_diarias/"
+    anios: dict[int, set[str]] = defaultdict(set)
+    for llave in almacen.listar(prefijo):
+        partes = dict(p.split("=", 1) for p in llave[len(prefijo):].split("/") if "=" in p)
+        if llave.endswith(".parquet") and "fuente" in partes and partes.get("anio", "").isdigit():
+            anios[int(partes["anio"])].add(partes["fuente"])
+    unica = [{"anio": a, "fuente": sorted(f)[0],
+              "motivo": "antes de que exista Alpaca (2016)" if a < ANIO_INICIO_ALPACA else "falta la otra fuente"}
+             for a, f in sorted(anios.items()) if len(f) == 1]
+    tickers_unica: dict[str, dict[str, list[str]]] = {}
+    for anio in sorted({a for _, a in tocadas}):
+        if len(anios.get(anio, ())) < 2:
+            continue
+        por_fuente = {f: _tickers_particion(almacen, "barras_diarias", f, anio) for f in sorted(anios[anio])}
+        solo = {}
+        for f, t in por_fuente.items():
+            otras = set().union(*(v for g, v in por_fuente.items() if g != f))
+            if t - otras:
+                solo[f] = sorted(t - otras)
+        if solo:
+            tickers_unica[str(anio)] = solo
+    return {
+        "anios": {str(a): sorted(f) for a, f in sorted(anios.items())},
+        "periodos_fuente_unica": unica,
+        "anios_fuente_unica": len(unica),
+        "tickers_fuente_unica": tickers_unica,
+        "nota": "Filas de periodos o tickers con fuente única NO están cuadradas contra otra fuente: no tratarlas "
+                "como validadas (L-014 aplica solo donde hay dos fuentes).",
+    }

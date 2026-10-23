@@ -9,7 +9,12 @@ dato) ni ajustan precios (el ajuste por splits/dividendos es nuestro: `eslabon.d
 | `taiwan/` | OpenAPI TWSE/TPEx (ingresos mensuales) | `twse/t187ap05_*`, `tpex/t187ap05_*` | `eslabon-taiwan-archivador` |
 | `alpaca/` | Alpaca Market Data (`data.alpaca.markets`) | `alpaca/barras_1d`, `alpaca/barras_1min`, `alpaca/acciones_corporativas` | `eslabon-alpaca-conector` |
 | `tiingo/` | Tiingo EOD | `tiingo/precios_diarios` (crudo + `divCash`/`splitFactor`) | `eslabon-tiingo-conector` |
+| `fred/` | FRED/ALFRED (`api.stlouisfed.org/fred`) | `fred/vintages`, `fred/observaciones` (todos los vintages: point-in-time) | `eslabon-fred-conector` |
 | `comun/` | — | HTTP con límites, credenciales, observaciones, trabajos, universo, eventos | — |
+
+FRED es la excepción a "las llaves van en encabezados": exige el parámetro `api_key`. El conector lo agrega solo al
+llamar, guarda la solicitud sin él, censura los cuerpos de error y no guarda una respuesta que traiga la llave
+(`docs/investigacion/17-fred.md`).
 
 ## Patrón de bronze (igual para todos)
 
@@ -42,13 +47,14 @@ errores transitorios → hasta 3 intentos. Si una tanda agrega fallidos, la Lamb
 |---|---|---|
 | Alpaca datos | 200 peticiones/min | `LimitadorTasa(180, 60 s)` por proceso + concurrencia reservada 1; `feed=sip` recorta el fin a ahora − 16 min |
 | Tiingo | 50/h, 1,000/día, 500 símbolos únicos/mes | Cuota persistida en bronze con márgenes (45/h, 900/día, 450/mes); sin reintentos automáticos (cada intento gasta cuota) |
+| FRED | 120 peticiones/min (oficial, `docs/api/fred/errors.html`) | `LimitadorTasa(60, 60 s)` + concurrencia 1; 429 se reintenta respetando `Retry-After` |
 
 ## Credenciales
 
-En Lambda: SSM SecureString `/eslabon/lab/alpaca/key_id`, `/eslabon/lab/alpaca/secret`, `/eslabon/lab/tiingo/token`
-(los crea Kike; la variable `ESLABON_SSM_PREFIJO=/eslabon/lab` activa ese modo). En local: `ESLABON_ALPACA_KEY_ID`,
-`ESLABON_ALPACA_SECRET`, `ESLABON_TIINGO_TOKEN`, con alias a los nombres estándar `APCA_API_KEY_ID`,
-`APCA_API_SECRET_KEY`, `TIINGO_API_KEY`. Los errores dicen qué nombre falta, nunca el valor.
+En Lambda: SSM SecureString `/eslabon/lab/alpaca/key_id`, `/eslabon/lab/alpaca/secret`, `/eslabon/lab/tiingo/token`,
+`/eslabon/lab/fred/api_key` (los crea Kike; la variable `ESLABON_SSM_PREFIJO=/eslabon/lab` activa ese modo). En
+local: `ESLABON_ALPACA_KEY_ID`, `ESLABON_ALPACA_SECRET`, `ESLABON_TIINGO_TOKEN`, `ESLABON_FRED_API_KEY`, con alias a
+los nombres estándar `APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `TIINGO_API_KEY`, `FRED_API_KEY`. Los errores dicen qué nombre falta, nunca el valor.
 
 ## Universo
 
