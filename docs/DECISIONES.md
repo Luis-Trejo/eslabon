@@ -8,6 +8,7 @@
 
 | # | Fecha | Quién | Decisión | Por qué | Dónde |
 |---|---|---|---|---|---|
+| D-023 | 2026-10-22 | Kike | Se aprueba el **equipo de analistas** multi-modelo (roles, tarjetas de hipótesis, escéptico, Kike decide 1×semana). Modelos, proveedores (API vs suscripciones) y topes de costo se deciden el 2026-10-23 | Kike no tiene tiempo de observar el mercado; diversidad de proveedores | EQUIPO-ANALISTAS |
 | D-022 | 2026-10-22 | Kike | Hooks de continuidad activos en `.claude/settings.json` (`SessionStart` → `arranque.ps1`, también tras compactar; `Stop` → `recordatorio-cierre.ps1`), registro de lecciones (`docs/LECCIONES.md`) y mapa de persistencia (`docs/PERSISTENCIA.md`) con sus huecos H-1 a H-4 (resuelve P-09). Se arranca con el conocimiento existente (investigación + literatura + conocimiento del modelo verificado con fuente); lo nuevo es el modelo propio | Que el conocimiento no se degrade entre sesiones durante años | PERSISTENCIA, LECCIONES |
 | D-021 | 2026-10-22 | Kike | Aplicada la etapa 0 en AWS (bootstrap 7 + lab 31 recursos) y activada la etiqueta de costos `proyecto` (resuelve P-12). Lambda de Taiwán probada; datos locales migrados a `bronze/_migracion_local/taiwan/` | Respaldo fuera de la PC y primer pipeline en la nube | infra/README |
 | D-020 | 2026-10-22 | Agente (bajo D-018) | Delta (Taiwán): no se repiten descargas automáticas del subdominio sin `robots.txt`; lo ya bajado se conserva solo para uso personal | Respetar la intención del sitio aunque no haya regla escrita | scripts/archivar/README |

@@ -20,8 +20,9 @@
 
 ## Próximo paso
 
-Primera corrida real de la estrategia de tendencia (C1) sobre silver, con costos reales y registro de intentos en S3;
-en paralelo, plan de Terraform para prender las programaciones diarias (`estado_programaciones_etapa1=ENABLED`).
+**2026-10-23 con Kike:** decidir modelos y dónde corre el equipo de analistas (`docs/EQUIPO-ANALISTAS.md` §6:
+API por Bedrock vs suscripciones que ya paga; Kike traerá capturas de precios; verificar precios oficiales). Luego:
+primera corrida real de la estrategia de tendencia (C1) sobre silver y plan para prender las programaciones diarias.
 
 ## Plan nocturno (2026-10-22)
 
