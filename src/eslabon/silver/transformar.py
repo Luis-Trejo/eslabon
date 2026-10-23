@@ -78,10 +78,14 @@ def _instante(texto: str) -> dt.datetime:
     return dt.datetime.fromisoformat(texto.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
 
 
+# La capa de pyarrow de la Lambda no trae zstd (falló el 2026-10-22); snappy viene en cualquier build.
+COMPRESION = "zstd" if pa.Codec.is_available("zstd") else "snappy"
+
+
 def a_parquet(filas: list[dict], esquema: pa.Schema) -> bytes:
     tabla = pa.Table.from_pylist(filas, schema=esquema)
     buf = io.BytesIO()
-    pq.write_table(tabla, buf, compression="zstd")
+    pq.write_table(tabla, buf, compression=COMPRESION)
     return buf.getvalue()
 
 

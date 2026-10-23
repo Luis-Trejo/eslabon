@@ -131,6 +131,23 @@ def test_fuentes_leen_bronze_y_alimentan_el_panel(bronze, calendario):
         assert aj[pd.Timestamp("2025-07-07")] / aj[pd.Timestamp("2025-07-03")] == pytest.approx(1.0)
 
 
+def test_parquet_sin_zstd_cae_a_snappy(monkeypatch):
+    """La capa de pyarrow de la Lambda no trae zstd: el transformador no debe tronar por eso."""
+    import pyarrow as pa
+    from eslabon.silver import transformar as tr
+
+    assert tr.COMPRESION in ("zstd", "snappy")
+    monkeypatch.setattr(tr, "COMPRESION", "snappy")
+    fila = {"ticker": "SPY", "fecha": dt.date(2025, 1, 2), "apertura": 1.0, "maximo": 2.0, "minimo": 0.5,
+            "cierre": 1.5, "volumen": 10, "num_operaciones": 3, "vwap": 1.2,
+            "ingested_at": dt.datetime(2025, 1, 3, tzinfo=dt.timezone.utc), "sha256_origen": "x",
+            "archivo_origen": "y"}
+    datos = tr.a_parquet([fila], ESQUEMA_BARRAS)
+    assert pq.ParquetFile(io.BytesIO(datos)).metadata.row_group(0).column(0).compression == "SNAPPY"
+    assert tr.de_parquet(datos)[0]["ticker"] == "SPY"
+    assert pa.Codec.is_available("snappy")
+
+
 def test_calendario_xnys_feriados(calendario):
     s = calendario.sesiones(dt.date(2024, 12, 23), dt.date(2025, 1, 10))
     assert dt.date(2024, 12, 25) not in s and dt.date(2025, 1, 1) not in s

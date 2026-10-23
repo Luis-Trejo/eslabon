@@ -71,7 +71,7 @@ Después: `eslabon.silver.transformar.transformar(EscritorLocal(...), AlmacenLoc
 
 ## Silver (`eslabon.silver`)
 
-Bronze → `silver/barras_diarias/` y `silver/acciones_corporativas/` (Parquet zstd, particiones `fuente=`/`anio=`).
+Bronze → `silver/barras_diarias/` y `silver/acciones_corporativas/` (Parquet zstd, o snappy si el build de pyarrow no trae zstd, como en la capa de la Lambda; particiones `fuente=`/`anio=`).
 Verifica el sha256 de cada crudo, rechaza barras en días sin sesión XNYS (`exchange_calendars`), deduplica por llave
 (gana el `ingested_at` más reciente) y deja un reporte en `silver/_calidad/`. Cada fila trae `sha256_origen` y
 `archivo_origen`.
