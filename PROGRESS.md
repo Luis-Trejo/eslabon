@@ -28,8 +28,9 @@
 
 ## Próximo paso
 
-Kike decide la tarjeta de la ronda 1 (pre-registro sí/no). Luego: primera corrida real de C1 sobre silver y plan
-para prender las programaciones diarias (silver tiene datos solo hasta 2026-10-21).
+F01 (D-025, `docs/hipotesis/pre-registros/F01-tsmc-sorpresa-mensual.md`): armar el conjunto de eventos (fechas y
+horas exactas de comunicados de TSMC, guía trimestral, sorpresa) **sin mirar rendimientos**, y pasárselo a Kike.
+En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)
 
