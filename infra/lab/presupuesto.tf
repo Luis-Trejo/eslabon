@@ -16,6 +16,12 @@ locals {
     aws_iam_role.taiwan.name,
     aws_iam_role.scheduler.name,
     aws_iam_role.operador.name,
+    # Etapa 1
+    aws_iam_role.etapa1["alpaca"].name,
+    aws_iam_role.etapa1["tiingo"].name,
+    aws_iam_role.etapa1["silver"].name,
+    aws_iam_role.scheduler_etapa1.name,
+    aws_iam_role.backtest.name,
   ]
 
   # Patrón de ARN de los roles de cómputo de Eslabón (usado en políticas de recurso). No incluye el
@@ -24,6 +30,11 @@ locals {
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-taiwan-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-scheduler-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-operador",
+    # Etapa 1 (scheduler-etapa1 ya entra en scheduler-*)
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-alpaca-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-tiingo-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-silver-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-backtest-*",
   ]
 }
 

@@ -9,3 +9,13 @@ correo_alertas = "tu-correo@ejemplo.com"
 # retencion_bronze_dias   = 30
 # retencion_logs_dias     = 14
 # horario_taiwan          = "cron(0 8,20 * * ? *)"
+
+# Etapa 1 (valores por defecto):
+# estado_programaciones_etapa1   = "DISABLED"   # ENABLED cuando las llaves estén en SSM
+# estado_backfill_tiingo         = "DISABLED"   # ENABLED solo mientras corre la carga histórica de Tiingo
+# alpaca_feed                    = "sip"
+# horario_alpaca                 = "cron(30 18 ? * MON-FRI *)"
+# horario_tiingo                 = "cron(40 18-20 ? * MON-FRI *)"
+# horario_silver                 = "cron(0 21 ? * MON-FRI *)"
+# athena_tope_bytes_por_consulta = 1073741824
+# habilitar_spike_s3tables       = false

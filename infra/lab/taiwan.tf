@@ -16,9 +16,21 @@ data "archive_file" "taiwan" {
   source_dir       = "${path.module}/../../src"
   output_path      = "${path.module}/build/taiwan-archivador.zip"
   output_file_mode = "0644"
+  # Etapa 1: solo lo que usa el archivador (escritores + conectores/taiwan). Así los cambios en otros módulos ya no
+  # redespliegan esta Lambda. (Este cambio provoca UNA actualización en sitio del código, con la misma lógica.)
   excludes = [
     "**/__pycache__/**",
     "**/*.pyc",
+    "**/*.md",
+    "eslabon/backtest/**",
+    "eslabon/estrategias/**",
+    "eslabon/riesgo/**",
+    "eslabon/validacion/**",
+    "eslabon/datos/**",
+    "eslabon/silver/**",
+    "eslabon/conectores/comun/**",
+    "eslabon/conectores/alpaca/**",
+    "eslabon/conectores/tiingo/**",
   ]
 }
 

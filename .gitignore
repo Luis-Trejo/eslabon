@@ -39,6 +39,7 @@ build/
 *.tfvars.json
 !*.tfvars.example
 tfplan
+tfplan-*
 *.tfplan
 crash.log
 crash.*.log

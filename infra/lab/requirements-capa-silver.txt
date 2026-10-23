@@ -1,0 +1,11 @@
+# Capa `eslabon-silver-deps` (Lambda arm64, Python 3.12). Versiones fijas con hash: el build es reproducible.
+# pandas, numpy y pyarrow NO van aquí: vienen en la capa administrada AWS SDK for pandas
+# (arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python312-Arm64:31 = awswrangler 3.17.1,
+# pandas 3.0.5, numpy 2.5.1, pyarrow 24.0.0; verificado el 2026-10-22 con get-layer-version-by-arn).
+# Se instala con --no-deps: estas son exactamente las dependencias de exchange_calendars fuera de pandas/numpy.
+# Construir: .venv\Scripts\python.exe -I scripts\empaquetar\capa_silver.py
+exchange_calendars==4.13.2 --hash=sha256:fc5a2ad0d61b5c3a6539a3061cd4cbb55c59f4a903455cec7926e4b798919996
+korean_lunar_calendar==0.4.0 --hash=sha256:c042e20de0bb702add6bec8d0f6da1ea8d3b170838e63846f70420cf341fe4e7
+pyluach==2.3.0 --hash=sha256:4497b731aef59508b079dbf5f00bc5bf4329ac45090a6cd37b5a83756f0e69ab
+toolz==1.2.0 --hash=sha256:890f820b1cb8152785aaf9386d8707770110809035800985ca65cb24ce1120ef
+tzdata==2026.5 --hash=sha256:b683bd1b6659ddcd810ff02ad09ba821d4bf1065072805063eb35c49617905ac

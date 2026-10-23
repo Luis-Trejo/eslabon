@@ -222,3 +222,165 @@ guarda datos que no se pueden volver a bajar).
 | El correo queda en el estado de Terraform (la variable es `sensitive` en pantalla, no en el estado) | Estado cifrado, privado, solo-TLS; nunca en git |
 | Retención por defecto con PUT sin checksum falla | El escritor siempre manda `ChecksumAlgorithm=SHA256` |
 | boto3 del runtime sin `IfNoneMatch` | El escritor cae a HEAD + PUT (seguro con concurrencia 1) |
+
+---
+
+# Etapa 1 — datos de precios (Alpaca, Tiingo), silver, Athena y spike de S3 Tables
+
+Alta: 2026-10-22. **Escrita y planeada, NO aplicada.** Implementa la etapa 1 de `docs/ARQUITECTURA-NUBE.md` §5:
+ingesta diaria y carga histórica de barras crudas + acciones corporativas, silver mínimo en Parquet, Athena y el
+spike de S3 Tables. Más el registro de intentos en bronze (hueco H-2 de `docs/PERSISTENCIA.md`).
+
+## Qué crea (plan `tfplan-etapa1`: 41 por agregar, 6 cambios en sitio, 1 reemplazo)
+
+| Archivo | Recurso | Para qué |
+|---|---|---|
+| `silver.tf` | S3 `eslabon-silver-881953411486` (versionado, SSE-S3, bloqueo público, solo-TLS; versiones viejas expiran a 30 días; `athena/resultados/` a 7 días; `spike/` a 30) + SSM `/eslabon/lab/silver/bucket` | Silver (derivado, se reescribe) fuera del bucket con Object Lock |
+| `etapa1_lambdas.tf` | Lambdas `eslabon-alpaca-conector`, `eslabon-tiingo-conector` (256 MB, 15 min) y `eslabon-silver-transformador` (1 GB, 15 min, capas AWS SDK for pandas + `eslabon-silver-deps`); arm64, sin VPC, concurrencia reservada 1, logs 14 días, un rol mínimo por Lambda, alarma de errores → SNS | Ingesta y transformación |
+| `etapa1_programaciones.tf` | Rol `eslabon-scheduler-etapa1-rol` + 4 programaciones en el grupo `eslabon`, **todas `DISABLED`** | Ver horarios abajo |
+| `athena.tf` | Workgroup `eslabon` (tope **1 GB por consulta**, resultados en `s3://eslabon-silver-…/athena/resultados/`, configuración forzada) + Glue database `eslabon` + tablas `barras_diarias` y `acciones_corporativas` con **partition projection** (`fuente` enum, `anio` 1990-2040), sin crawlers | Consultas SQL sobre silver |
+| `backtest.tf` | Rol `eslabon-backtest-rol` (asumible desde la cuenta, ECS o Lambda) + SSM `/eslabon/lab/registro/intentos` | **Único** rol que escribe `registry/intentos/` del bucket bronze (append-only); lee silver y usa Athena |
+| `spike_s3tables.tf` | Table bucket `eslabon-spike-tablas` + namespace `eslabon_spike` detrás de `habilitar_spike_s3tables = false` | No se crea por defecto |
+
+Permisos (mínimo privilegio): cada conector escribe/lee SOLO `bronze/<fuente>/`, `bronze/_manifiestos/<fuente>/`,
+`bronze/_contenido/<fuente>/` y `bronze/_estado/<fuente>/`; lee SOLO sus parámetros SSM (`/eslabon/lab/alpaca/key_id`,
+`/eslabon/lab/alpaca/secret` o `/eslabon/lab/tiingo/token`) y descifra con `kms:Decrypt` condicionado a
+`kms:ViaService = ssm` y al ARN de esos parámetros. Silver lee los prefijos de precios de bronze y escribe solo
+`silver/` del bucket silver. Ningún rol de cómputo puede borrar en bronze (política del bucket).
+
+**Cambios a recursos existentes** (revisados en el plan; lo único que se destruye es la suscripción vieja):
+
+| Recurso | Cambio | Por qué |
+|---|---|---|
+| `aws_budgets_budget_action.freno` + `aws_iam_role_policy.budgets_freno` | +5 roles en `roles_frenables` | El freno también detiene la etapa 1 |
+| `aws_s3_bucket_policy.bronze` | +4 patrones en "RolesDeComputoNoBorran" (`alpaca-*`, `tiingo-*`, `silver-*`, `backtest-*`) | Los roles nuevos tampoco pueden borrar ni saltar la retención |
+| `aws_budgets_budget.mensual` | Correo de las notificaciones → `tmle0506@gmail.com` | Pedido de Kike (PROGRESS) |
+| `aws_sns_topic_subscription.alertas_correo` | **Reemplazo** (destroy + create): cambiar `endpoint` obliga a recrear | Mismo cambio de correo. Se borra la suscripción vieja (kikeaws0506, nunca confirmada). Kike ya creó una a mano a tmle0506: SNS regresa la misma si el correo coincide; si quedan dos, borrar la manual |
+| `aws_lambda_function.taiwan` | Solo `source_code_hash` | El zip de Taiwán ahora excluye los módulos que no usa (misma lógica); desde aquí, cambios en otros módulos ya no lo redespliegan |
+| `aws_iam_role_policy.scheduler` | Aparece como "known after apply" | Artefacto: su documento depende de la Lambda de Taiwán, que cambia; el contenido resultante es idéntico |
+
+## Horarios (America/New_York, lunes a viernes; nacen apagados)
+
+| Programación | Cuándo | Qué |
+|---|---|---|
+| `eslabon-alpaca-diario` | 18:30 | Barras 1Day de las últimas ~2 semanas (captura correcciones), 1Min de SPY/QQQ del día, acciones corporativas de −10 a +90 días |
+| `eslabon-tiingo-diario` | 18:40, 19:40, 20:40 | ~72 tickers en tandas de ≤ 45 (cuota por hora); la 3.ª normalmente no gasta nada |
+| `eslabon-silver-diario` | 21:00 | Bronze → silver incremental |
+| `eslabon-tiingo-historico` | cada 65 min | Solo durante la carga histórica (`estado_backfill_tiingo`) |
+
+## Costo mensual estimado (precios de `docs/investigacion/13`)
+
+| Concepto | Cálculo | USD/mes |
+|---|---|---|
+| S3 almacenamiento | Histórico ~60-80 MB gzip (casi todo 1Min de SPY/QQQ) + ~3 MB/mes; silver < 50 MB | < 0.01 |
+| S3 peticiones | ~400 PUT/día de Tiingo (dato + índice + manifiesto + estado + cuota) + Alpaca/silver ≈ 10 k PUT/mes × 0.005/1k + GET/LIST | ≈ 0.05-0.08 |
+| Lambda | ~3,000 GB-s/mes (gratis hasta 400 k GB-s, compartidos con la cuenta; si ya se usan: × 0.0000133) | 0-0.04 |
+| CloudWatch | 3 alarmas × 0.10 + logs < 10 MB | ≈ 0.31 |
+| Athena | Mínimo 10 MB por consulta (0.00005 USD); tope 1 GB = 0.005 USD | ≈ 0 |
+| Glue Data Catalog, Scheduler, SSM Standard SecureString, llave `aws/ssm` | Dentro de gratuitos | 0 |
+| **Total etapa 1** | | **≈ 0.40-0.45** (con la etapa 0: ≈ 0.65-0.70) |
+
+Carga histórica (una vez): ~600 peticiones a Alpaca y ~72 a Tiingo, ~2,500 PUT → < 0.02 USD.
+
+## Empaquetado (medido el 2026-10-22)
+
+| Pieza | Tamaño | Cómo |
+|---|---|---|
+| Código (`build/eslabon-etapa1.zip`) | 38 KB | `archive_file` de `src/` sin backtest/estrategias/riesgo/validacion/datos/taiwan; modo y fechas fijas (reproducible) |
+| Capa propia `eslabon-silver-deps` | 0.67 MB zip / 1.6 MB | `scripts/empaquetar/capa_silver.py`: wheels `py3-none-any` para arm64/cp312 con versiones y **hashes fijos** (`requirements-capa-silver.txt`), sin `.pyc`, sin `bin/` ni `RECORD` |
+| Capa administrada AWS SDK for pandas v31 | 55.7 MB zip / 191.7 MB | pandas 3.0.5, numpy 2.5.1, pyarrow 24.0.0 (la mantiene AWS) |
+| DuckDB 1.5.6 arm64 (descartado en Lambda) | 19.5 MB / 55.2 MB | Con la capa administrada quedaría en ~247 MB de 250: sin margen. Silver escribe con pyarrow; DuckDB se usa en la PC |
+
+**Antes de `plan` en otra máquina** hay que correr `.venv\Scripts\python.exe -I scripts\empaquetar\capa_silver.py`
+(si falta `build/capa-silver/`, el plan falla con error claro).
+
+## Pasos para Kike (en orden)
+
+1. **Revisar el plan** (ya generado): `terraform -chdir=infra/lab show tfplan-etapa1` (resumen arriba).
+2. **Aplicarlo** con tu OK (a los agentes los frena el hook): el comando de apply de Terraform sobre `tfplan-etapa1`
+   en `infra/lab`, igual que en la etapa 0.
+3. **Cargar las llaves en SSM** (tú, nunca un agente; no quedan en el historial de PowerShell):
+
+   ```powershell
+   function Poner-Secreto($nombre) {
+     $s = Read-Host "Valor para $nombre" -AsSecureString
+     $v = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+     aws ssm put-parameter --name $nombre --type SecureString --value $v --overwrite --profile default --region us-east-1 | Out-Null
+     Remove-Variable v
+   }
+   Poner-Secreto /eslabon/lab/alpaca/key_id      # llaves de la cuenta PAPER de Alpaca
+   Poner-Secreto /eslabon/lab/alpaca/secret
+   Poner-Secreto /eslabon/lab/tiingo/token
+   aws ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/eslabon/lab/" --profile default --region us-east-1 --query "Parameters[].[Name,Type]" --output table
+   ```
+
+4. **Prueba chica** (1 símbolo, modo diario):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-alpaca-conector --payload '{\"simbolos\":[\"SPY\"]}' --cli-binary-format raw-in-base64-out --profile default --region us-east-1 salida.json; Get-Content salida.json
+   aws lambda invoke --function-name eslabon-tiingo-conector --payload '{\"simbolos\":[\"SPY\"]}' --cli-binary-format raw-in-base64-out --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+5. **Carga histórica** (de `historico_desde` = 2016-01-01 hasta ayer; tiempos abajo). Alpaca: invocar hasta que la
+   respuesta diga `"completo": true` (cada invocación sigue donde quedó):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-alpaca-conector --payload '{\"modo\":\"historico\"}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+   Tiingo: lo mismo con `eslabon-tiingo-conector`, dos veces separadas por **más de una hora** (o prender
+   `-var "estado_backfill_tiingo=ENABLED"` y apagarlo cuando el log diga completo).
+6. **Silver**: invocar `eslabon-silver-transformador` con `{"reconstruir":true}` y revisar el reporte en
+   `s3://eslabon-silver-881953411486/silver/_calidad/` (rechazos por día sin sesión, huecos por ticker, errores).
+7. **Athena** (workgroup `eslabon`):
+   `SELECT fuente, count(*), min(fecha), max(fecha) FROM eslabon.barras_diarias GROUP BY fuente;` y comparar
+   `acciones_corporativas` de Alpaca contra Tiingo (segunda fuente de ajustes).
+8. **Prender las programaciones**: `terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -var "estado_programaciones_etapa1=ENABLED" -out=tfplan`
+   → revisar (solo cambian 3 schedules) → aplicar.
+9. **Registro de intentos** (H-2): para backtests, asumir `eslabon-backtest-rol` y definir
+   `ESLABON_REGISTRO_INTENTOS=s3://eslabon-bronze-881953411486/registry/intentos/`
+   (`RegistroIntentos.desde_entorno()`); el N por familia se rehace con `reconstruir_conteo_por_familia`.
+
+## Carga histórica: tandas y tiempos con los límites gratuitos
+
+| Fuente | Límite | Volumen (72 tickers, 2016-01-01 → ayer) | Tandas | Tiempo |
+|---|---|---|---|---|
+| Alpaca 1Day | 200/min (usamos 180) | ~196 k barras / 10,000 por página ≈ 20 páginas | 1 invocación | < 1 min |
+| Alpaca acciones corporativas | ídem | 2 trozos de 40 símbolos, pocas páginas | ídem | segundos |
+| Alpaca 1Min SPY+QQQ (SIP; incluye pre y post mercado) | ídem | ~2 × 2,700 sesiones × ~900 barras ≈ 4.9 M barras ≈ 490 páginas | 1-2 invocaciones de 15 min (reanuda por `page_token`) | ~10-20 min (el cuello es la descarga, no el límite) |
+| Tiingo EOD | **50/h, 1,000/día, 500 símbolos/mes** (usamos 45/h, 900/día, 450/mes) | 72 peticiones (1 por ticker con todo el rango) | 2 tandas (45 + 27) | **~1 h 05 min** |
+
+La cuota de Tiingo vive en `bronze/_estado/tiingo/_cuota/` (marcas de las últimas 24 h y símbolos del mes), así que
+se respeta aunque se invoque a mano. Los 72 símbolos usan el 15 % de los 500 únicos del mes; el diario usa los mismos.
+
+## Spike de S3 Tables (Iceberg contra Parquet + manifiesto)
+
+Procedimiento: (1) `plan` con `-var "habilitar_spike_s3tables=true"` y aplicarlo con tu OK; (2) instalar
+`pyiceberg[pyarrow]` en el `.venv`; (3) `scripts/spike/s3tables_prueba.py --confirmar --table-bucket-arn …` (escribe 3
+commits, lee el snapshot 1, mide objetos y costo; reporte en `data/spike/`); (4) leer el mismo snapshot desde Athena y
+DuckDB (`iceberg_scan`); (5) `--borrar-tabla` y volver a `habilitar_spike_s3tables=false`. Costo < 0.10 USD.
+
+**Criterio de decisión** (se registra en `docs/DECISIONES.md` junto con el reporte):
+
+| Pregunta | Iceberg/S3 Tables si… | Parquet + manifiesto si… |
+|---|---|---|
+| Time travel | pyiceberg, Athena y DuckDB leen el mismo snapshot | Alguno falla o exige trucos |
+| Costo a 3 años | objetos monitoreados + compactación < 2 USD/mes | Se dispara por archivos chicos (escrituras diarias) |
+| Escritura desde Lambda | pyiceberg + pyarrow caben (< 250 MB) o la imagen de contenedor no complica | No caben y la imagen no vale la pena |
+| Operación | Compactación administrada sin intervención | Hay que mantener snapshots a mano |
+
+Mientras tanto, silver ya es reproducible sin Iceberg: cada fila trae `sha256_origen`/`archivo_origen`, bronze
+guarda todas las observaciones y el bucket silver es versionado.
+
+## Riesgos de la etapa 1
+
+| Riesgo | Mitigación |
+|---|---|
+| Forma de respuesta de Alpaca/Tiingo distinta a la documentada | El conector valida y deja `.error.json` sin perder el crudo bueno; las pruebas usan las formas documentadas (catálogo V22). La primera corrida es la prueba chica (paso 4) |
+| Aviso de límite de Tiingo con HTTP 200 (forma NO VERIFICADA) | Si el cuerpo trae `detail` con "allocation/limit" se trata como 429 y la tanda se detiene |
+| Universo con sesgo de selección (D-019) | Marcado en `config/universo_etapa1.json`; sirve para ingesta, no para elegir qué probar |
+| Tickers inexistentes en una fuente (p. ej. SKHY en Tiingo) | Quedan en `fallidos` del estado + alarma una sola vez; se corrigen en el universo con fecha |
+| SIP gratis no deja pedir los últimos 15 min | El fin de cada rango se recorta a "ahora − 16 min"; la corrida es a las 18:30 |
+| Silver reescribe Parquet por año | Bucket versionado (30 días) y regenerable desde bronze (`reconstruir`) |
+| La capa administrada cambia de versión | ARN fijo en `capa_awssdkpandas_arn` (v31); subirla es un cambio revisado |
+| El freno ahora también detiene la ingesta diaria | Igual que Taiwán (P-11), pero los días de precios sí se recuperan con la carga incremental |
