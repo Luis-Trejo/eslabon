@@ -1,0 +1,227 @@
+"""Transformación bronze -> silver (Parquet tipado) con pyarrow.
+
+Tablas (llave entre corchetes):
+
+- `silver/barras_diarias/fuente=<f>/anio=<AAAA>/datos.parquet`  [ticker, fecha de sesión]
+  `ticker, fecha, apertura, maximo, minimo, cierre, volumen, num_operaciones, vwap` (crudos, SIN ajuste)
+  + `ingested_at, sha256_origen, archivo_origen` (procedencia: de qué objeto de bronze salió cada fila).
+- `silver/acciones_corporativas/fuente=<f>/anio=<AAAA del ex>/datos.parquet`  [ticker, fecha_ex, tipo]
+  `ticker, fecha_ex, tipo, factor_split, dividendo, fecha_registro, fecha_pago, id_fuente, detalle,
+  fecha_ex_es_sesion` + procedencia.
+
+`fuente` y `anio` van en la ruta (particiones estilo Hive: Athena con partition projection, DuckDB con
+`hive_partitioning`), no dentro del archivo.
+
+Reglas:
+- **Crudo intacto:** antes de parsear se verifica el sha256 del crudo contra su manifiesto; si no coincide, el objeto
+  se reporta como error y no entra.
+- **Calendario:** una barra en un día sin sesión XNYS se rechaza (y se cuenta en el reporte de calidad). Las
+  acciones corporativas con ex en día sin sesión no se tiran: se marcan `fecha_ex_es_sesion = false`.
+- **Deduplicación:** por llave gana la observación con `ingested_at` más reciente (bronze guarda todas: el historial
+  de correcciones vive allá, point-in-time).
+- **Incremental e idempotente:** procesa los manifiestos con fecha de ingesta >= la marca guardada (re-procesa el día
+  de la marca) y fusiona con las particiones existentes; correrlo dos veces da el mismo resultado.
+  `reconstruir=True` ignora la marca y las particiones existentes (silver se regenera desde bronze).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import json
+import logging
+from collections import defaultdict
+from typing import Callable
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from eslabon.conectores.comun import bronze
+from eslabon.conectores.comun.fechas import fecha_et
+from eslabon.escritores import Escritor
+from eslabon.silver import parseo
+from eslabon.silver.calendario import Calendario
+
+log = logging.getLogger("eslabon.silver")
+
+PROCEDENCIA = [
+    ("ingested_at", pa.timestamp("ms", tz="UTC")),
+    ("sha256_origen", pa.string()),
+    ("archivo_origen", pa.string()),
+]
+ESQUEMA_BARRAS = pa.schema([
+    ("ticker", pa.string()), ("fecha", pa.date32()),
+    ("apertura", pa.float64()), ("maximo", pa.float64()), ("minimo", pa.float64()), ("cierre", pa.float64()),
+    ("volumen", pa.int64()), ("num_operaciones", pa.int64()), ("vwap", pa.float64()),
+    *PROCEDENCIA,
+])
+ESQUEMA_ACCIONES = pa.schema([
+    ("ticker", pa.string()), ("fecha_ex", pa.date32()), ("tipo", pa.string()),
+    ("factor_split", pa.float64()), ("dividendo", pa.float64()),
+    ("fecha_registro", pa.date32()), ("fecha_pago", pa.date32()), ("id_fuente", pa.string()),
+    ("detalle", pa.string()), ("fecha_ex_es_sesion", pa.bool_()),
+    *PROCEDENCIA,
+])
+TABLAS = {
+    "barras_diarias": (ESQUEMA_BARRAS, ("ticker", "fecha"), "fecha"),
+    "acciones_corporativas": (ESQUEMA_ACCIONES, ("ticker", "fecha_ex", "tipo"), "fecha_ex"),
+}
+LLAVE_ESTADO = "silver/_estado/transformacion.json"
+MAX_MUESTRAS = 20
+
+
+def llave_particion(tabla: str, fuente: str, anio: int) -> str:
+    return f"silver/{tabla}/fuente={fuente}/anio={anio}/datos.parquet"
+
+
+def _instante(texto: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(texto.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+
+
+def a_parquet(filas: list[dict], esquema: pa.Schema) -> bytes:
+    tabla = pa.Table.from_pylist(filas, schema=esquema)
+    buf = io.BytesIO()
+    pq.write_table(tabla, buf, compression="zstd")
+    return buf.getvalue()
+
+
+def de_parquet(contenido: bytes) -> list[dict]:
+    return pq.read_table(io.BytesIO(contenido)).to_pylist()
+
+
+def _fusionar(existentes: list[dict], nuevas: list[dict], llave: tuple[str, ...]) -> list[dict]:
+    mejor: dict[tuple, dict] = {}
+    for f in [*existentes, *nuevas]:
+        k = tuple(f[c] for c in llave)
+        actual = mejor.get(k)
+        if actual is None or (f["ingested_at"], f["sha256_origen"]) > (actual["ingested_at"], actual["sha256_origen"]):
+            mejor[k] = f
+    return [mejor[k] for k in sorted(mejor)]
+
+
+def _fecha_ingesta(llave_manifiesto: str) -> str | None:
+    for parte in llave_manifiesto.split("/"):
+        if parte.startswith("fecha="):
+            return parte[len("fecha="):]
+    return None
+
+
+def transformar(
+    bronze_escritor: Escritor,
+    almacen,
+    calendario: Calendario,
+    *,
+    reloj: Callable[[], dt.datetime] | None = None,
+    reconstruir: bool = False,
+    desde: str | None = None,
+) -> dict:
+    reloj = reloj or (lambda: dt.datetime.now(dt.timezone.utc))
+    ahora = reloj()
+    hoy_et = fecha_et(ahora)
+    previo = almacen.leer(LLAVE_ESTADO)
+    estado = json.loads(previo.decode("utf-8")) if previo else {}
+    desde_fecha = None if reconstruir else (desde or estado.get("procesado_hasta"))
+
+    nuevas: dict[str, dict[tuple[str, int], list[dict]]] = {t: defaultdict(list) for t in TABLAS}
+    errores: list[dict] = []
+    manifiestos = 0
+    max_ingesta = estado.get("procesado_hasta")
+    for fuente, dataset in sorted(set(parseo.BARRAS) | set(parseo.ACCIONES)):
+        for llave in bronze.listar_manifiestos_ok(bronze_escritor, fuente, dataset, desde_fecha):
+            man = bronze.leer_manifiesto(bronze_escritor, llave)
+            if not man.get("archivo") or man.get("error"):
+                continue
+            try:
+                crudo = bronze.leer_crudo(bronze_escritor, man, verificar=True)
+                prov = {"ingested_at": _instante(man["ingested_at"]), "sha256_origen": man["sha256"],
+                        "archivo_origen": man["archivo"]}
+                if (fuente, dataset) in parseo.BARRAS:
+                    for f in parseo.filas_barras(fuente, dataset, man, crudo):
+                        anio = f["fecha"].year if f["fecha"] else 0
+                        nuevas["barras_diarias"][(fuente, anio)].append({**f, **prov})
+                if (fuente, dataset) in parseo.ACCIONES:
+                    for f in parseo.filas_acciones(fuente, dataset, man, crudo):
+                        nuevas["acciones_corporativas"][(fuente, f["fecha_ex"].year)].append({**f, **prov})
+            except Exception as e:
+                errores.append({"manifiesto": llave, "error": f"{type(e).__name__}: {e}"[:300]})
+                continue
+            manifiestos += 1
+            fi = _fecha_ingesta(llave)
+            if fi and (max_ingesta is None or fi > max_ingesta):
+                max_ingesta = fi
+
+    # ------------------------------------------------------------ calendario y validación
+    todas_fechas = [f["fecha"] for grupo in nuevas["barras_diarias"].values() for f in grupo if f["fecha"]]
+    todas_fechas += [f["fecha_ex"] for grupo in nuevas["acciones_corporativas"].values() for f in grupo]
+    sesiones = calendario.sesiones(min(todas_fechas), max(todas_fechas)) if todas_fechas else set()
+    rechazos: dict[str, int] = defaultdict(int)
+    muestras: list[dict] = []
+    for clave, filas in list(nuevas["barras_diarias"].items()):
+        buenas = []
+        for f in filas:
+            motivo = None
+            if f["fecha"] is None or f["fecha"] > hoy_et:
+                motivo = "fecha_invalida"
+            elif f["fecha"] not in sesiones:
+                motivo = "sin_sesion_xnys"
+            elif f["cierre"] is None or f["cierre"] <= 0:
+                motivo = "precio_invalido"
+            if motivo:
+                rechazos[f"{clave[0]}:{motivo}"] += 1
+                if len(muestras) < MAX_MUESTRAS:
+                    muestras.append({"fuente": clave[0], "ticker": f["ticker"], "fecha": str(f["fecha"]), "motivo": motivo})
+            else:
+                buenas.append(f)
+        nuevas["barras_diarias"][clave] = buenas
+    for filas in nuevas["acciones_corporativas"].values():
+        for f in filas:
+            f["fecha_ex_es_sesion"] = f["fecha_ex"] in sesiones
+
+    # ------------------------------------------------------------ fusión y escritura
+    particiones = []
+    huecos: list[dict] = []
+    for tabla, grupos in nuevas.items():
+        esquema, llave, col_fecha = TABLAS[tabla]
+        for (fuente, anio), filas in sorted(grupos.items()):
+            if not filas:
+                continue
+            destino = llave_particion(tabla, fuente, anio)
+            existente = None if reconstruir else almacen.leer(destino)
+            fusion = _fusionar(de_parquet(existente) if existente else [], filas, llave)
+            almacen.escribir(destino, a_parquet(fusion, esquema), "application/vnd.apache.parquet")
+            particiones.append({"tabla": tabla, "particion": destino, "filas": len(fusion), "nuevas": len(filas)})
+            if tabla == "barras_diarias":
+                huecos += _huecos(fusion, calendario, fuente)
+
+    resumen = {
+        "ejecutado": ahora.isoformat(timespec="seconds"),
+        "reconstruir": reconstruir,
+        "desde_fecha_ingesta": desde_fecha,
+        "manifiestos_procesados": manifiestos,
+        "errores": errores,
+        "rechazos": dict(rechazos),
+        "muestras_rechazo": muestras,
+        "particiones": particiones,
+        "huecos": huecos[:MAX_MUESTRAS],
+        "tickers_con_huecos": len(huecos),
+    }
+    almacen.escribir(f"silver/_calidad/fecha={ahora:%Y-%m-%d}/{ahora:%H%M%S}Z.json",
+                     json.dumps(resumen, ensure_ascii=False, default=str, indent=1).encode("utf-8"), "application/json")
+    almacen.escribir(LLAVE_ESTADO, json.dumps({"procesado_hasta": max_ingesta, "actualizado": resumen["ejecutado"]})
+                     .encode("utf-8"), "application/json")
+    log.info("silver %s", json.dumps({k: resumen[k] for k in ("manifiestos_procesados", "rechazos", "tickers_con_huecos")}))
+    return resumen
+
+
+def _huecos(filas: list[dict], calendario: Calendario, fuente: str) -> list[dict]:
+    """Sesiones XNYS sin barra entre la primera y la última fecha de cada ticker (en la partición)."""
+    por_ticker: dict[str, set] = defaultdict(set)
+    for f in filas:
+        por_ticker[f["ticker"]].add(f["fecha"])
+    salida = []
+    for t, fechas_t in sorted(por_ticker.items()):
+        faltan = calendario.sesiones(min(fechas_t), max(fechas_t)) - fechas_t
+        if faltan:
+            salida.append({"fuente": fuente, "ticker": t, "sesiones_faltantes": len(faltan),
+                           "ejemplos": [str(d) for d in sorted(faltan)[:5]]})
+    return salida

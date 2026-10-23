@@ -46,14 +46,15 @@ def test_alpaca_dice_cuales_faltan_y_no_muestra_valores():
     assert "secreto-123" not in str(exc.value)
 
 
-def test_con_llaves_no_se_imprimen_y_las_llamadas_estan_pendientes():
+def test_con_llaves_no_se_imprimen_y_nombres_eslabon_tienen_prioridad():
     t = FuenteTiingo(entorno={"TIINGO_API_KEY": "llave-xyz"})
     a = FuenteAlpaca(entorno={"APCA_API_KEY_ID": "id-1", "APCA_API_SECRET_KEY": "sec-2"})
     assert "llave-xyz" not in repr(t) and "sec-2" not in repr(a)
-    with pytest.raises(NotImplementedError):
-        t.barras_crudas(["SPY"], "2020-01-01", "2020-02-01")
-    with pytest.raises(NotImplementedError):
-        a.acciones_corporativas(["SPY"], "2020-01-01", "2020-02-01")
+    t2 = FuenteTiingo(entorno={"ESLABON_TIINGO_TOKEN": "propia", "TIINGO_API_KEY": "estandar"})
+    assert t2._llave == "propia"
+    # Modo bronze: no pide credenciales.
+    FuenteTiingo(entorno={}, bronze=object())
+    FuenteAlpaca(entorno={}, bronze=object())
 
 
 # ------------------------------------------------------------------ sintética y validación
