@@ -28,8 +28,10 @@
 
 ## Próximo paso
 
-F01 (D-025, `docs/hipotesis/pre-registros/F01-tsmc-sorpresa-mensual.md`): armar el conjunto de eventos (fechas y
-horas exactas de comunicados de TSMC, guía trimestral, sorpresa) **sin mirar rendimientos**, y pasárselo a Kike.
+F01 **bloqueado por fuente**: `pr.tsmc.com` e `investor.tsmc.com` responden 403 de Cloudflare (2026-10-23); el
+código ya está (`src/eslabon/experimentos/f01/`, reporte `docs/hipotesis/F01-datos.md`). Kike decide la fuente:
+recomendado aprobar el correo de P-08 y usar los 6-K de TSMC en EDGAR (oficiales, con hora de recepción), con
+`F01-enmienda-1.md` (solo cambia la fuente). Luego: correr `python -m eslabon.experimentos.f01.construir`.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
 ## Plan nocturno (2026-10-22)

@@ -1,0 +1,5 @@
+{
+  "_nota": "D-026 (2026-10-23): Kike autorizó este correo como contacto en el User-Agent de SEC EDGAR. Máx. 10 peticiones/s según la SEC; Eslabón usa <= 2/s.",
+  "user_agent": "Eslabon investigacion personal tmle0506@gmail.com",
+  "peticiones_por_segundo": 2
+}

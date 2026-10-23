@@ -8,6 +8,7 @@
 
 | # | Fecha | Quién | Decisión | Por qué | Dónde |
 |---|---|---|---|---|---|
+| D-026 | 2026-10-23 | Kike | Correo de contacto para el User-Agent de SEC EDGAR: **tmle0506@gmail.com** (resuelve P-08; Kike pidió que se le recuerde). F01 toma comunicados y guías de los 6-K de TSMC en EDGAR (`F01-enmienda-1.md`, solo cambia la fuente; no cuenta como intento). Nada de cambiar IP ni RPA para evadir el bloqueo de tsmc.com | tsmc.com bloqueó la IP de la casa de Kike; EDGAR es oficial y trae hora de recepción | config/sec.json, pre-registros/F01-enmienda-1 |
 | D-025 | 2026-10-23 | Kike | Primera familia de hipótesis del año (**F01**): sorpresa del ingreso mensual de TSMC contra su guía trimestral → SOXX contra SPY a 21 sesiones, en la versión reformulada por el escéptico. Pre-registro firmado; la familia nula del cuant cuenta como F00 | Única candidata de la ronda 1 con dato físico fechado y no publicada | docs/hipotesis/pre-registros/F01 |
 | D-024 | 2026-10-23 | Kike | La mesa de analistas corre con las **suscripciones que ya paga**, no por API: Claude Code (Personal 2) coordina y corre los roles de Claude como subagentes (`.claude/agents/`: semis y cuant Sonnet, escéptico Fable); el analista macro va por **Codex CLI con ChatGPT Plus**: GPT-6 Astra esfuerzo `xhigh` 1-2 veces al día, `max` para la segunda visión semanal, tope 3 llamadas/día, respaldo GPT-6.1 Sol `high`; nunca `ultra`. CLIs instaladas solo en el proyecto (`.herramientas/`). Bedrock queda fuera (cuotas en 0) | Aprovechar lo ya pagado; Bedrock restringido en la cuenta | EQUIPO-ANALISTAS §6, investigacion/16 |
 | D-023 | 2026-10-22 | Kike | Se aprueba el **equipo de analistas** multi-modelo (roles, tarjetas de hipótesis, escéptico, Kike decide 1×semana). Modelos, proveedores (API vs suscripciones) y topes de costo se deciden el 2026-10-23 | Kike no tiene tiempo de observar el mercado; diversidad de proveedores | EQUIPO-ANALISTAS |
@@ -45,4 +46,4 @@
 | P-12 | — | — | Resuelta en D-021 |
 | P-10 | Topes de tokens/costo por periodo del motor de mejora (§4) | MOTOR-DE-MEJORA | Pendiente de Kike |
 | P-13 | Gemini fuera del v0 de la mesa: desde 2026-06-18 Gemini CLI ya no acepta cuentas personales de Google y Antigravity CLI prohíbe envolverlo en agentes de terceros con planes de consumo (riesgo de suspensión). Alternativa: API key de AI Studio (pago por uso, centavos, key en SSM) — recomendación del agente: **fuera del v0** | investigacion/16 | Pendiente de Kike |
-| P-08 | Correo de contacto para el User-Agent de SEC EDGAR (la SEC lo exige; mandar el correo de Kike a un tercero requiere que él lo pida explícitamente) | CONOCIMIENTO | **Pendiente de Kike**: bloquea EDGAR, Form 4 y los 6-K de TSMC/UMC/ASE |
+| P-08 | — | — | Resuelta en D-026 (tmle0506@gmail.com) |
