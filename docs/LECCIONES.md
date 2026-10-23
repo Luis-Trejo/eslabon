@@ -7,6 +7,8 @@
 
 | # | Fecha | Lección | Evidencia | Alcance | Estado |
 |---|---|---|---|---|---|
+| L-014 | 2026-10-22 | Alpaca y Tiingo coinciden en el 99.7 % de los cierres diarios (< 0.5 %); las diferencias se concentran en marzo 2020 (último trade vs cierre oficial en días de pánico) y en ETFs poco líquidos (NLR, GRID, DTCR). La doble fuente sirve para detectar dónde no confiar en un solo dato | Athena sobre `silver.barras_diarias`, 179,964 días-ticker comparados (2016-01-04 a 2026-10-22) | Datos, calidad | Vigente |
+| L-013 | 2026-10-22 | SMCI estuvo fuera de Nasdaq de 2018-08-23 a 2020-01-14 (operó OTC tras atrasar reportes) y las fuentes difieren hasta 45 % en ese tramo: un universo "de hoy" esconde estos episodios; marcar periodos fuera de bolsa antes de cualquier backtest | Comparación Alpaca vs Tiingo (346 días con > 0.5 %); deslistado y regreso de SMCI [NV fecha exacta contra fuente oficial] | Datos, universo point-in-time | Vigente |
 | L-012 | 2026-10-22 | Con 270 USD en IBKR (acciones enteras, tope 20 % por ETF) la estrategia de tendencia no opera nada: el capital chico exige fracciones (Alpaca) o más capital | Backtest sintético del motor (commit `5191080`), `PROGRESS.md` | Escenario A, fase 4 | Vigente |
 | L-011 | 2026-10-22 | Con ~50 intentos y 3 años, un DSR > 0.95 exige Sharpe anual ~2.3: el filtro tiene que ser presupuesto de hipótesis + paper como veredicto | `src/eslabon/validacion` (`sharpe_minimo_para_dsr`), REVISION-INDEPENDIENTE #5 | Método | Vigente |
 | L-010 | 2026-10-22 | Un universo armado sabiendo quién ganó (VRT, OKLO, IREN, CRWV…) mete sesgo de selección en cualquier backtest histórico | REVISION-INDEPENDIENTE #3 | Universo, H-IA | Vigente |

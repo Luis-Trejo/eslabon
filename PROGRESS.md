@@ -3,32 +3,25 @@
 > Protocolo: se lee al inicio de cada sesión (después de `docs/NORTE.md`) y se actualiza al cerrar cada paso. Las
 > secciones **Estado actual** y **Próximo paso** son cortas y siempre vigentes; el historial va en **Done**.
 
-## Estado actual (2026-10-22, noche)
+## Estado actual (2026-10-22, 21:50 CDMX)
 
-- Fase 0 terminada; arquitectura **AWS serverless aprobada** (D-012); proyecto nombrado **Eslabón** (D-013).
-- Repo: `origin` = CodeCommit `eslabon` (cuenta 881953411486), espejo privado en GitHub (D-017).
-- Continuidad: `CLAUDE.md` + `docs/NORTE.md` + `docs/DECISIONES.md` + este archivo.
-- Kike duerme; **trabajo autónomo nocturno autorizado** (D-018) dentro de las reglas duras.
-- Datos propios hoy: archivo diario de Taiwán (local, tarea de Windows) + historia IR de 8 empresas (local). Aún sin
-  respaldo en la nube (se resuelve con la etapa 0).
-- Bloqueos que solo Kike resuelve: correo para el User-Agent de la SEC (P-08), llaves gratuitas (Tiingo, Alpaca paper,
-  Banxico, OpenFIGI, Telegram), respuesta de Alpaca sobre México, contador.
-
-**Actualización 2026-10-22 tarde:** etapa 0 aplicada en AWS por Kike (D-021): bucket de estado, presupuesto de 50 USD
-por etiqueta con freno, bronze con Object Lock, Lambda `eslabon-taiwan-archivador` programada 08:00/20:00 CDMX y
-probada (4 fuentes, 0 fallas), etiqueta de costos activa. Datos locales de Taiwán (248 archivos, 60.7 MB) en
-`s3://eslabon-bronze-881953411486/bronze/_migracion_local/taiwan/`. **Falta:** Kike confirma la suscripción SNS en su
-correo; correr unos días local + Lambda en paralelo y luego retirar la tarea local. Front local corriendo en
-http://127.0.0.1:5180/ (puerto configurado en `front/vite.config.ts`).
-
-**Correo de alertas (2026-10-22):** Kike pidió las alertas en **tmle0506@gmail.com**. Suscripción SNS creada a mano
-(pendiente de confirmar). Las alertas de AWS Budgets siguen en kikeaws0506 hasta el próximo apply: usar siempre
-`-var "correo_alertas=tmle0506@gmail.com"` en `terraform plan` de `infra/lab`.
+- Diseño completo (fase 0) y arquitectura AWS serverless **desplegada**: etapa 0 (D-021) y etapa 1 aplicadas por Kike.
+- **Datos reales en la nube:** bronze con Taiwán diario (Lambda 08:00/20:00), Alpaca y Tiingo diarios de 72 tickers
+  (41 ETFs + 31 núcleo P0) y 1 minuto de SPY/QQQ, todo desde 2016-01-04. Llaves en SSM (`/eslabon/lab/*`).
+- **Silver construido** (`eslabon-silver-881953411486`): ~180 mil barras diarias por fuente, 0 rechazos, 1 hueco
+  (VST 2016-11-25 en Tiingo). Athena (workgroup `eslabon`, tope 1 GB) consulta todo. Alpaca vs Tiingo coinciden en el
+  99.7 % de los cierres (L-013, L-014).
+- Programaciones diarias de Alpaca, Tiingo y silver **apagadas** (`DISABLED`) hasta que Kike apruebe prenderlas.
+- Código: 175 pruebas en verde (riesgo, validación, backtest, conectores, silver). Front local con modo muro en
+  http://127.0.0.1:5180/#muro, aún con datos simulados.
+- Continuidad: hooks activos (D-022), `docs/LECCIONES.md`, `docs/PERSISTENCIA.md`. Alertas a tmle0506@gmail.com.
+- Pendientes de Kike: P-08 correo SEC, P-10 topes de tokens, P-11 freno del archivador; borrar
+  `~/.aws/notas-pegadas-*.txt` y `~/.aws/credentials.respaldo-*` (contienen llaves en texto plano).
 
 ## Próximo paso
 
-Al iniciar sesión, corre `powershell -NoProfile -File scripts/estado/arranque.ps1` para ver el estado. Luego: revisar el plan de Terraform de la etapa 0 (lo prepara un agente) y aplicarlo; luego subir a S3 bronze los datos
-locales de Taiwán y activar la etiqueta de costos `proyecto`.
+Primera corrida real de la estrategia de tendencia (C1) sobre silver, con costos reales y registro de intentos en S3;
+en paralelo, plan de Terraform para prender las programaciones diarias (`estado_programaciones_etapa1=ENABLED`).
 
 ## Plan nocturno (2026-10-22)
 
