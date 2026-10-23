@@ -2,7 +2,7 @@
 
 > **Solo Kike cambia este documento.** Cualquier agente que proponga un cambio lo escribe en `docs/DECISIONES.md` como
 > propuesta y espera su OK. Es corto a propósito: se lee al inicio de **cada** sesión.
-> Versión 1 · 2026-10-22.
+> Versión 2 · 2026-10-23 (agrega "Lo que estamos construyendo: la máquina", pedido por Kike).
 
 ## El objetivo
 
@@ -10,6 +10,27 @@ Construir **un modelo propio** de cómo se propagan los eventos por la **cadena 
 energía, agua, enfriamiento, red eléctrica, proveedores chicos y privadas que mueven a las cotizadas), cargado con
 mucha historia point-in-time y que **aprende de forma disciplinada**, para encontrar **un diferencial pequeño, real y
 demostrado fuera de muestra** que, neto de costos e impuestos en México, justifique operar con dinero real.
+
+## Lo que estamos construyendo: la máquina (no una idea)
+
+Nuestra ventaja **no** es adivinar el mercado ni tener una idea genial: es la de Kike como arquitecto de datos e
+infraestructura. Construimos **una máquina que distingue lo real de la suerte**: datos propios point-in-time que casi
+nadie guarda (p. ej. ventas mensuales de Taiwán), y un proceso disciplinado para probar ideas sobre la cadena física
+de la IA que el mercado generalista no mira con detalle.
+
+El ciclo, siempre igual:
+
+1. **La mesa observa** y propone ideas (analistas de varios proveedores de IA).
+2. **El escéptico las ataca**; casi todas mueren, y así debe ser.
+3. **Kike elige** una cada una o dos semanas (máximo 12 familias al año: si se prueban cientos, alguna "funciona" por
+   pura suerte).
+4. **Pre-registro:** cómo se va a probar y qué la mataría, firmado **antes** de ver resultados.
+5. **Prueba** con historia point-in-time y después en paper, con dinero de mentiras.
+6. **Pasa o muere.** Las dos salidas se guardan como aprendizaje (`LECCIONES.md`).
+
+**La mayoría de las ideas no van a funcionar, y está bien.** Un "no funciona" bien documentado es avance; lo que no
+vale es una idea que "funciona" porque se ajustó a los datos. Explícale a Kike cada paso en palabras simples: él
+quiere entender, no solo aprobar.
 
 ## Cómo sabemos que vamos bien (en este orden)
 
