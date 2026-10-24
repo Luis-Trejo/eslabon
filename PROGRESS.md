@@ -42,7 +42,9 @@ cuadres `scripts/cuadres/{pre2016,fred}.py` (sin correr: faltan datos). Orden: (
 **2026-10-24: cuadrar que silver llegue a 2026-10-23 en ambas fuentes**. ✔ FRED aplicado y cargado (9 series),
 Tiingo 2000-2016 cargado (60 tickers), silver corrido. Cuadres 2026-10-23: DGS10 vs IEF ρ −0.966 PASA; curva 100 %
 PASA; empalme 2016 100 % PASA; point-in-time FALLA (32 filas VIXCLS en feriados, L-021) → corrección en silver,
-**plan `tfplan-vix` (0/5/0) para que Kike aplique**, luego silver `{"reconstruir":true}` y re-cuadre. Pre-2016 NO apto
+✔ Kike aplicó `tfplan-vix` (21:04 CDMX); silver reconstruido: **0 imposibles**, los 3 cuadres de FRED PASAN.
+✔ Datos diarios automáticos funcionando: silver llega a 2026-10-23 en ambas fuentes (72/72 tickers el 22 y el 23;
+Alpaca vs Tiingo 72/72 coinciden, dif. máx. 0.0 %). Pre-2016 NO apto
 para backtest hasta revisar 59 saltos (L-022). Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
