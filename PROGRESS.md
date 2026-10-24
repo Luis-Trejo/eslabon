@@ -47,8 +47,9 @@ PASA; empalme 2016 100 % PASA; point-in-time FALLA (32 filas VIXCLS en feriados,
 Alpaca vs Tiingo 72/72 coinciden, dif. máx. 0.0 %). Pre-2016: 59 saltos revisados (`docs/investigacion/18`):
 20 eventos reales, 1 split faltante (GOOGL 2014), 2 barras malas + 2 planas, 36 sin causa pero precio confirmado por
 10-K; correcciones C-001..C-004 en `config/correcciones_precios.json` **como propuesta**; COHR pre-2022 = II-VI (L-024).
-**Kike decide:** aprobar C-001..004, desplegar (plan con enum `manual` + tabla `barras_dudosas`), qué hacer con COHR,
-liberar ETFs 2000-2015. Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
+✔ D-031: Kike aprobó las 4 (correcciones aprobadas y subidas a `silver/_config/`; COHR anotado). **Falta:** Kike aplica
+`tfplan-correcciones` (1/7/0) → silver `{"reconstruir":true}` → cuadre pre-2016 (meta: 0 splits sin corregir, 0
+errores sin bandera) → revisar XLV y QQQ ene-2000 → liberar ETFs 2000-2015. Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 

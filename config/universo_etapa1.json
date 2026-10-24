@@ -72,7 +72,7 @@
       {"ticker": "LRCX", "capa": "L05_equipo"},
       {"ticker": "KLAC", "capa": "L05_equipo"},
       {"ticker": "ANET", "capa": "L07_redes"},
-      {"ticker": "COHR", "capa": "L07_redes"},
+      {"ticker": "COHR", "capa": "L07_redes", "identidad": "Antes de 2022-07 la serie es II-VI Inc. (IIVI), que compró a Coherent Inc. y tomó su nombre; Coherent Inc. original no está en esta serie (D-031, L-024, docs/investigacion/18)"},
       {"ticker": "LITE", "capa": "L07_redes"},
       {"ticker": "SMCI", "capa": "L08_servidores"},
       {"ticker": "DELL", "capa": "L08_servidores"},

@@ -39,7 +39,7 @@ locals {
   proyeccion_silver = {
     "projection.enabled"       = "true"
     "projection.fuente.type"   = "enum"
-    "projection.fuente.values" = "alpaca,tiingo"
+    "projection.fuente.values" = "alpaca,tiingo,manual" # manual = correcciones con evidencia (D-031)
     "projection.anio.type"     = "integer"
     "projection.anio.range"    = "1990,2040"
     "classification"           = "parquet"
@@ -80,6 +80,17 @@ locals {
         { nombre = "id_fuente", tipo = "string", comentario = "" },
         { nombre = "detalle", tipo = "string", comentario = "Registro crudo (JSON) de la fuente" },
         { nombre = "fecha_ex_es_sesion", tipo = "boolean", comentario = "" },
+      ], local.columnas_procedencia)
+    }
+    barras_dudosas = {
+      descripcion = "Barras que la fuente trae con un precio imposible (config/correcciones_precios.json). El precio no se toca: quien calcule rendimientos las salta."
+      columnas = concat([
+        { nombre = "ticker", tipo = "string", comentario = "" },
+        { nombre = "fecha", tipo = "date", comentario = "Sesión de la barra dudosa" },
+        { nombre = "motivo", tipo = "string", comentario = "" },
+        { nombre = "id_correccion", tipo = "string", comentario = "C-NNN en config/correcciones_precios.json" },
+        { nombre = "evidencia", tipo = "string", comentario = "JSON con URL y fecha" },
+        { nombre = "registrado", tipo = "date", comentario = "" },
       ], local.columnas_procedencia)
     }
   }
