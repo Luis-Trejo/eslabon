@@ -56,6 +56,9 @@ Thumbs.db
 .herramientas/
 node_modules/
 
+# Copias de trabajo temporales de los subagentes
+.claude/worktrees/
+
 # Config local de Claude
 .claude/settings.local.json
 
