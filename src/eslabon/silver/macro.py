@@ -75,9 +75,15 @@ def tramos_de_observacion(manifiesto: dict, crudo: bytes) -> list[dict]:
     diario = manifiesto.get("fase") == "diario"
     salida = []
     for o in datos.get("observations") or []:
+        fecha = _fecha(o["date"])
         rs, re = _fecha(o["realtime_start"]), _fecha(o["realtime_end"])
+        if rs < fecha:
+            # Nada se conoce antes de su propia fecha. ALFRED trae VIXCLS de días feriados fechado desde el día hábil
+            # anterior (32 filas al 2026-10-23, L-021): se recorre al día del dato, nunca hacia atrás.
+            log.warning("macro %s %s: realtime_start %s < fecha; se recorre a la fecha", serie, fecha, rs)
+            rs, re = fecha, max(re, fecha)
         abierto = re == ABIERTO or (diario and re >= fin_ventana)
-        salida.append({"serie": serie, "fecha": _fecha(o["date"]), "valor": _valor(o.get("value")),
+        salida.append({"serie": serie, "fecha": fecha, "valor": _valor(o.get("value")),
                        "realtime_start": rs, "realtime_end": max(rs, min(re, hoy)) if abierto else re,
                        "abierto": abierto, **prov})
     return salida

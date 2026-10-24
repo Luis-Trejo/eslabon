@@ -39,7 +39,11 @@ al día siguiente se cuadra que silver llegue a la última sesión en ambas fuen
 **integrado en main** (`4ecb404`): Tiingo pre-2016 y conector FRED/ALFRED con vintages, silver `macro_diaria`,
 cuadres `scripts/cuadres/{pre2016,fred}.py` (sin correr: faltan datos). Orden: (1) ✔ 2026-10-23 13:26 CDMX Kike aplicó
 `tfplan-programaciones` (7 cambios = 3 schedules ENABLED + 4 Lambdas; los 2 permisos resultaron sin cambio real);
-**2026-10-24: cuadrar que silver llegue a 2026-10-23 en ambas fuentes**; (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
+**2026-10-24: cuadrar que silver llegue a 2026-10-23 en ambas fuentes**. ✔ FRED aplicado y cargado (9 series),
+Tiingo 2000-2016 cargado (60 tickers), silver corrido. Cuadres 2026-10-23: DGS10 vs IEF ρ −0.966 PASA; curva 100 %
+PASA; empalme 2016 100 % PASA; point-in-time FALLA (32 filas VIXCLS en feriados, L-021) → corrección en silver,
+**plan `tfplan-vix` (0/5/0) para que Kike aplique**, luego silver `{"reconstruir":true}` y re-cuadre. Pre-2016 NO apto
+para backtest hasta revisar 59 saltos (L-022). Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 

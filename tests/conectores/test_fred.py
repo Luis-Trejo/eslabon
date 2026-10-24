@@ -15,7 +15,8 @@ from eslabon.conectores.fred import conector as cf
 from eslabon.conectores.fred import handler as hf
 from eslabon.silver import handler as hs
 from eslabon.silver.almacen import AlmacenLocal
-from eslabon.silver.macro import ABIERTO, ESQUEMA_MACRO, llave_particion, pintar, transformar_macro
+from eslabon.silver.macro import (ABIERTO, ESQUEMA_MACRO, llave_particion, pintar, tramos_de_observacion,
+                                  transformar_macro)
 
 LLAVE = "abcdef0123456789abcdef0123456789"  # 32 caracteres, como una llave real; NO debe aparecer en nada guardado
 ENTORNO = {"ESLABON_FRED_API_KEY": LLAVE, "ESLABON_FRED_SERIES": json.dumps({"version": "f1", "series": ["DGS10"]})}
@@ -193,3 +194,16 @@ def test_series_de_config_y_ventanas():
     assert cf.ventanas([]) == [["1776-07-04", "9999-12-31"]]
     assert cf.ventanas(["2020-01-02", "2020-03-01"]) == [["2020-01-02", "2020-02-29"], ["2020-03-01", "9999-12-31"]]
     assert ABIERTO == dt.date(9999, 12, 31)
+
+
+def test_nada_se_conoce_antes_de_su_fecha():
+    """ALFRED trae VIXCLS de feriados fechado desde el día hábil anterior (L-021): se recorre a la fecha del dato."""
+    crudo = json.dumps({"observations": [
+        {"date": "2024-07-04", "value": "12.26", "realtime_start": "2024-07-03", "realtime_end": "9999-12-31"},
+        {"date": "2024-07-05", "value": "12.48", "realtime_start": "2024-07-05", "realtime_end": "9999-12-31"},
+    ]}).encode("utf-8")
+    manifiesto = {"serie": "VIXCLS", "ingested_at": "2026-10-23T19:40:00Z", "sha256": "x", "archivo": "y"}
+    tramos = tramos_de_observacion(manifiesto, crudo)
+    assert [(t["fecha"], t["realtime_start"]) for t in tramos] == [(D("2024-07-04"), D("2024-07-04")),
+                                                                  (D("2024-07-05"), D("2024-07-05"))]
+    assert all(t["realtime_start"] >= t["fecha"] for t in tramos)
