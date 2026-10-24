@@ -4,7 +4,9 @@ Variables de entorno: `ESLABON_BUCKET_BRONZE` (solo lectura), `ESLABON_BUCKET_SI
 Evento (opcional): `{"reconstruir": true}` para regenerar todo desde bronze, o `{"desde": "AAAA-MM-DD"}`;
 `{"tablas": ["precios"]}` o `["macro"]` para correr solo una parte (por omisión, las dos).
 
-- precios: `barras_diarias` y `acciones_corporativas` (Alpaca, Tiingo) — `silver.transformar`.
+- precios: `barras_diarias` y `acciones_corporativas` (Alpaca, Tiingo) — `silver.transformar`; más las correcciones
+  manuales (`acciones_corporativas/fuente=manual`, `barras_dudosas`) si existe `silver/_config/correcciones_precios.json`
+  (copia de `config/correcciones_precios.json`; ver `silver.correcciones`).
 - macro: `macro_diaria` (FRED/ALFRED, point-in-time) — `silver.macro`.
 
 Si algún crudo no pasó la verificación de sha256 o no se pudo parsear, termina con excepción **después** de escribir
@@ -47,6 +49,10 @@ def ejecutar(evento, contexto, *, bronze=None, almacen=None, calendario=None, re
         corto["errores"] += resumen["errores"]
         corto["particiones"] = len(resumen["particiones"])
         corto["anios_fuente_unica"] = resumen["cobertura_fuentes"]["anios_fuente_unica"]
+        rc = resumen["correcciones"]
+        corto["correcciones"] = {k: rc.get(k) for k in ("cargadas", "splits_manuales", "barras_dudosas")}
+        if rc.get("dudosas_sin_barra"):  # corrección mal capturada: que suene la alarma
+            corto["errores"].append({"correcciones": "barra dudosa inexistente", "detalle": rc["dudosas_sin_barra"]})
     if "macro" in tablas:
         macro = transformar_macro(bronze, almacen, reloj=reloj, reconstruir=reconstruir, desde=desde)
         corto["macro"] = {"manifiestos_procesados": macro["manifiestos_procesados"], "series": len(macro["series"]),

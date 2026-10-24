@@ -9,6 +9,11 @@ Tablas (llave entre corchetes):
   `ticker, fecha_ex, tipo, factor_split, dividendo, fecha_registro, fecha_pago, id_fuente, detalle,
   fecha_ex_es_sesion` + procedencia.
 
+- **Correcciones manuales** (`silver.correcciones`, origen `config/correcciones_precios.json`, en la Lambda
+  `silver/_config/correcciones_precios.json`): `acciones_corporativas/fuente=manual/...` (splits faltantes con evidencia)
+  y `silver/barras_dudosas/fuente=<f>/anio=<AAAA>/datos.parquet` [ticker, fecha] (cierres imposibles: se marcan,
+  nunca se corrige el precio). Se regeneran completas en cada corrida.
+
 `fuente` y `anio` van en la ruta (particiones estilo Hive: Athena con partition projection, DuckDB con
 `hive_partitioning`), no dentro del archivo.
 
@@ -43,6 +48,7 @@ import pyarrow.parquet as pq
 from eslabon.conectores.comun import bronze
 from eslabon.conectores.comun.fechas import fecha_et
 from eslabon.escritores import Escritor
+from eslabon.silver import correcciones as corr
 from eslabon.silver import parseo
 from eslabon.silver.calendario import Calendario
 
@@ -123,6 +129,7 @@ def transformar(
     reloj: Callable[[], dt.datetime] | None = None,
     reconstruir: bool = False,
     desde: str | None = None,
+    correcciones: list[dict] | None = None,
 ) -> dict:
     reloj = reloj or (lambda: dt.datetime.now(dt.timezone.utc))
     ahora = reloj()
@@ -203,6 +210,8 @@ def transformar(
             if tabla == "barras_diarias":
                 huecos += _huecos(fusion, calendario, fuente)
 
+    resumen_correcciones = aplicar_correcciones(almacen, calendario, correcciones)
+
     resumen = {
         "ejecutado": ahora.isoformat(timespec="seconds"),
         "reconstruir": reconstruir,
@@ -216,6 +225,7 @@ def transformar(
         "tickers_con_huecos": len(huecos),
         "cobertura_fuentes": cobertura_fuentes(almacen, {(p["fuente"], p["anio"]) for p in particiones
                                                          if p["tabla"] == "barras_diarias"}),
+        "correcciones": resumen_correcciones,
     }
     almacen.escribir(f"silver/_calidad/fecha={ahora:%Y-%m-%d}/{ahora:%H%M%S}Z.json",
                      json.dumps(resumen, ensure_ascii=False, default=str, indent=1).encode("utf-8"), "application/json")
@@ -223,6 +233,55 @@ def transformar(
                      .encode("utf-8"), "application/json")
     log.info("silver %s", json.dumps({k: resumen[k] for k in ("manifiestos_procesados", "rechazos", "tickers_con_huecos")}))
     return resumen
+
+
+def aplicar_correcciones(almacen, calendario: Calendario, correcciones: list[dict] | None = None) -> dict:
+    """Escribe `acciones_corporativas/fuente=manual` y `barras_dudosas` desde las correcciones manuales.
+
+    `correcciones=None` -> se leen de `silver/_config/correcciones_precios.json` (si no existe, no se toca nada y el
+    reporte lo dice). Las particiones se regeneran completas; las que ya no tienen correcciones quedan vacías.
+    También verifica que cada barra dudosa exista en `barras_diarias` (si no, es un error de captura de la corrección).
+    """
+    if correcciones is None:
+        crudo = almacen.leer(corr.LLAVE_CONFIG)
+        if crudo is None:
+            return {"cargadas": False, "motivo": f"no existe {corr.LLAVE_CONFIG}"}
+        correcciones = corr.cargar(crudo)
+    fechas = [dt.date.fromisoformat(c["fecha"]) for c in correcciones]
+    sesiones = calendario.sesiones(min(fechas), max(fechas)) if fechas else set()
+    acciones = corr.filas_acciones_manuales(correcciones, sesiones)
+    dudosas = corr.filas_dudosas(correcciones)
+    escritas = []
+    destinos = {llave_particion("acciones_corporativas", corr.FUENTE_MANUAL, a): (filas, ESQUEMA_ACCIONES)
+                for a, filas in acciones.items()}
+    destinos |= {llave_particion("barras_dudosas", f, a): (filas, corr.ESQUEMA_DUDOSAS) for (f, a), filas in dudosas.items()}
+    previas = [k for k in almacen.listar("silver/acciones_corporativas/fuente=manual/") if k.endswith(".parquet")]
+    previas += [k for k in almacen.listar("silver/barras_dudosas/") if k.endswith(".parquet")]
+    for llave in previas:
+        if llave not in destinos:  # corrección retirada: la partición queda vacía (no se borra nada)
+            esquema = ESQUEMA_ACCIONES if "acciones_corporativas" in llave else corr.ESQUEMA_DUDOSAS
+            destinos[llave] = ([], esquema)
+    for llave, (filas, esquema) in sorted(destinos.items()):
+        almacen.escribir(llave, a_parquet(filas, esquema), "application/vnd.apache.parquet")
+        escritas.append({"particion": llave, "filas": len(filas)})
+    sin_barra = []
+    for (fuente, anio), filas in dudosas.items():
+        contenido = almacen.leer(llave_particion("barras_diarias", fuente, anio))
+        existentes = set()
+        if contenido is not None:
+            t = pq.read_table(io.BytesIO(contenido), columns=["ticker", "fecha"])
+            existentes = set(zip(t.column("ticker").to_pylist(), t.column("fecha").to_pylist()))
+        sin_barra += [f"{f['id_correccion']}:{f['ticker']}:{f['fecha']}" for f in filas
+                      if (f["ticker"], f["fecha"]) not in existentes]
+    return {
+        "cargadas": True,
+        "splits_manuales": sum(len(v) for v in acciones.values()),
+        "barras_dudosas": sum(len(v) for v in dudosas.values()),
+        "splits_en_dia_sin_sesion": [f"{f['id_fuente']}:{f['ticker']}:{f['fecha_ex']}" for v in acciones.values()
+                                     for f in v if not f["fecha_ex_es_sesion"]],
+        "dudosas_sin_barra": sin_barra,
+        "particiones": escritas,
+    }
 
 
 def _huecos(filas: list[dict], calendario: Calendario, fuente: str) -> list[dict]:

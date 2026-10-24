@@ -45,6 +45,24 @@ def test_saltos_marcan_split_faltante_registrado_y_huecos():
     assert pre.lista_backfill([{"ticker": "SPY", "primera": "2016-01-04"}, {"ticker": "CRWV", "primera": "2025-03-28"}]) == ["SPY"]
 
 
+def test_saltos_tras_correcciones_versionadas():
+    """GOOGL (split manual 2:1) y XSD (barra dudosa) dejan de ser saltos; MRVL sigue pero marcado; un split de Tiingo
+    se respeta; los datos son los crudos reales de esas fechas (doc 18)."""
+    b = lambda t, f, c: {"ticker": t, "fecha": f, "cierre": c}  # noqa: E731
+    barras = [b("GOOGL", "2014-04-02", 1135.10), b("GOOGL", "2014-04-03", 571.50),
+              b("XSD", "2010-05-05", 47.59), b("XSD", "2010-05-06", 22.97), b("XSD", "2010-05-07", 45.39),
+              b("MRVL", "2001-10-01", 13.0), b("MRVL", "2001-10-02", 13.0), b("MRVL", "2001-10-03", 18.31),
+              b("NVDA", "2007-09-10", 75.0), b("NVDA", "2007-09-11", 50.5), b("NVDA", "2016-03-01", 1.0)]
+    splits = [{"ticker": "NVDA", "fecha_ex": "2007-09-11", "factor_split": "1.49999925"}]
+    sin = pre.saltos_corregidos(barras, splits, [])
+    assert {(s["ticker"], s["fecha"]) for s in sin} == {("GOOGL", "2014-04-03"), ("XSD", "2010-05-06"),
+                                                       ("XSD", "2010-05-07"), ("MRVL", "2001-10-03")}
+    con = pre.saltos_corregidos(barras, splits, pre.leer_correcciones())
+    assert [(s["ticker"], s["fecha"], s["fecha_previa"], s["marcas"]) for s in con] == [
+        ("MRVL", "2001-10-03", "2001-10-01", ["salta_barra_dudosa"])]
+    assert con[0]["rendimiento_pct"] == 40.85
+
+
 def test_dgs10_contra_ief_correlacion_negativa():
     rnd = random.Random(7)
     fechas = [f"2020-{m:02d}-{d:02d}" for m in range(1, 13) for d in range(1, 29)]
