@@ -1,0 +1,25 @@
+{
+  "_nota": "D-032 (2026-10-24): desde qué fecha la historia de fuente única (Tiingo, antes de 2016) de cada ETF de referencia se puede usar en backtests. Desde 2016-01-04 hay dos fuentes y todo está liberado. Acciones individuales: NO liberadas en bloque (L-010), solo por ticker para estudios de evento. Evidencia: docs/investigacion/18 y 19. Nunca se borra una entrada: si cambia, se agrega 'historial'.",
+  "version": 1,
+  "liberado_desde": {
+    "SPY": "2000-01-03", "QQQ": "2000-01-03", "DIA": "2000-01-03", "IWM": "2000-01-03", "RSP": "2000-01-03",
+    "XLK": "2000-01-03", "XLF": "2000-01-03", "XLI": "2000-01-03", "XLB": "2000-01-03", "XLY": "2000-01-03",
+    "SMH": "2000-01-03", "SOXX": "2000-01-03", "GRID": "2000-01-03", "NLR": "2000-01-03", "URA": "2000-01-03",
+    "PHO": "2000-01-03", "COPX": "2000-01-03", "EWJ": "2000-01-03", "FXI": "2000-01-03", "TLT": "2000-01-03",
+    "IEF": "2000-01-03", "SHY": "2000-01-03", "LQD": "2000-01-03", "UUP": "2000-01-03",
+    "XSD": "2000-01-03", "IGV": "2000-01-03",
+    "XLE": "2002-01-02", "XLU": "2002-01-02", "XLP": "2002-01-02", "EWY": "2002-01-02", "EWT": "2002-01-02",
+    "XLV": "2000-02-01", "HYG": "2009-01-02", "MCHI": "2012-01-03",
+    "GLD": "2016-01-04", "XLRE": "2016-01-04"
+  },
+  "advertencias": {
+    "GRID": "liquidez baja (cientos a miles de acciones al día)",
+    "LQD": "17 marcas en crisis (2007-2008, 2010-05-06, 2011-08) sin evidencia de error",
+    "XSD": "requiere saltar barras dudosas C-002 y C-005",
+    "IGV": "requiere saltar barra dudosa C-006",
+    "SMH": "antes de ~2011-12 probablemente era el Semiconductor HOLDRS (NO VERIFICADO; serie continua)",
+    "QQQ": "2000-01-07 (+12.4 %) cuadra con SPY; cerrar con NASDAQ100 de FRED",
+    "GLD": "sin hermanos ni segunda fuente: solo desde 2016 (dos fuentes)",
+    "XLRE": "historia previa de 57 barras: solo desde 2016"
+  }
+}

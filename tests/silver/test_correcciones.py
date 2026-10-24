@@ -44,7 +44,7 @@ def test_el_archivo_versionado_es_valido_y_trae_evidencia():
     assert por_id["C-001"]["ticker"] == "GOOGL" and por_id["C-001"]["factor_split"] == 2.0
     assert por_id["C-002"]["tipo"] == "cierre_erroneo" and por_id["C-002"]["ticker"] == "XSD"
     for c in cs:
-        assert all(e["url"].startswith(("https://", "s3://", "athena:")) for e in c["evidencia"])
+        assert all(e["url"].startswith(("https://", "s3://", "athena:", "repo:")) for e in c["evidencia"])
     assert ("tiingo", "GOOGL", D(2014, 4, 3)) in corr.dividendos_reclasificados(cs)
 
 

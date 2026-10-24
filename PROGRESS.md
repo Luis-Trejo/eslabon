@@ -49,9 +49,10 @@ Alpaca vs Tiingo 72/72 coinciden, dif. máx. 0.0 %). Pre-2016: 59 saltos revisad
 10-K; correcciones C-001..C-004 en `config/correcciones_precios.json` **como propuesta**; COHR pre-2022 = II-VI (L-024).
 ✔ D-031: Kike aprobó las 4 (correcciones aprobadas y subidas a `silver/_config/`; COHR anotado). ✔ 2026-10-24: Kike aplicó `tfplan-correcciones`;
 silver reconstruido (1 split manual + 3 barras dudosas visibles en Athena); quedan 56 saltos = 20 reales + 36
-confirmados por 10-K; los 9 saltos crudos de ETFs por split cuadran con su split registrado. **ETFs 2000-2015 NO
-liberados**: QQQ 2000-01-07 +12.4 % vs XLK +1.7 % (L-025) → en curso agente "cuadre entre hermanos"
-(`scripts/cuadres/hermanos.py`, investigacion/19) calibrado contra Alpaca 2016-2026. Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
+confirmados por 10-K; los 9 saltos crudos de ETFs por split cuadran con su split registrado. Cuadre entre hermanos
+(`scripts/cuadres/hermanos.py`, investigacion/19) → **D-032: ETFs liberados según `config/liberacion_historia.json`**;
+C-005/C-006 aprobadas y subidas (6 correcciones en `silver/_config/`). **Falta:** Kike aplica `tfplan-nasdaq` (0/3/0)
+→ invocar FRED `{"modo":"historico","series":["NASDAQ100"]}` → silver `{"reconstruir":true}` → cuadre QQQ vs NASDAQ100. Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 

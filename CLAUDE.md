@@ -86,3 +86,5 @@ leer `NORTE.md` y `PROGRESS.md`.
 - Fechas absolutas (AAAA-MM-DD). Horas de mercado en ET; CDMX es UTC-6 sin horario de verano.
 - Python 3.12, `.venv` local; nada de instalaciones globales sin OK de Kike.
 - Windows + PowerShell 5.1: en scripts con `-I` no hay `PYTHONIOENCODING`; evita caracteres fuera de cp1252 en `print`.
+  No reescribas archivos con `Set-Content -Encoding utf8` (mete BOM y rompe JSON leído como texto); usa Edit/Write o
+  Python. `tests/test_config.py` lo vigila en `config/`.
