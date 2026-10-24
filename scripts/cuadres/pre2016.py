@@ -29,12 +29,15 @@ import datetime as dt
 import io
 import json
 import subprocess
+import sys
 import time
 from collections import defaultdict
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-AWS = ["aws", "--profile", "default", "--region", "us-east-1"]
+if str(RAIZ / "src") not in sys.path:  # con -I no hay PYTHONPATH: las correcciones viven en src/eslabon/silver
+    sys.path.insert(0, str(RAIZ / "src"))
+AWS =["aws", "--profile", "default", "--region", "us-east-1"]
 TOLERANCIA_EMPALME = 0.005  # 0.5 %, como L-014
 MINIMO_EMPALME = 0.99  # fracción de cierres que debe cuadrar
 UMBRAL_SALTO = 0.25
@@ -67,6 +70,16 @@ FROM b LEFT JOIN s ON s.ticker = b.ticker AND s.fecha_ex = b.fecha
 WHERE b.previo IS NOT NULL AND b.previo > 0 AND b.fecha < DATE '2016-02-01'
   AND abs(b.cierre * coalesce(s.factor, 1.0) / b.previo - 1) > {umbral}
 ORDER BY b.ticker, b.fecha
+"""
+
+SQL_SERIES = """
+SELECT ticker, CAST(fecha AS varchar) AS fecha, cierre FROM eslabon.barras_diarias
+WHERE fuente = 'tiingo' AND anio BETWEEN 1990 AND 2016 AND fecha < DATE '2016-02-01'
+"""
+
+SQL_SPLITS_TIINGO = """
+SELECT ticker, CAST(fecha_ex AS varchar) AS fecha_ex, factor_split FROM eslabon.acciones_corporativas
+WHERE fuente = 'tiingo' AND anio BETWEEN 1990 AND 2016 AND tipo IN ('split', 'split_inverso')
 """
 
 SQL_INVENTARIO = """
@@ -149,6 +162,48 @@ def clasificar_saltos(filas: list[dict]) -> list[dict]:
     return salida
 
 
+def saltos_corregidos(barras: list[dict], splits: list[dict], correcciones: list[dict],
+                      umbral: float = UMBRAL_SALTO, corte: str = "2016-02-01") -> list[dict]:
+    """Saltos > umbral DESPUÉS de aplicar `config/correcciones_precios.json` (doc 18).
+
+    `barras`: filas {ticker, fecha, cierre} crudas de Tiingo; `splits`: filas {ticker, fecha_ex, factor_split} de
+    `acciones_corporativas` fuente tiingo (solo splits). Se suman los splits manuales y se saltan las barras dudosas
+    (el rendimiento se mide contra la última barra buena; `fecha_previa` lo dice)."""
+    from eslabon.silver import correcciones as corr
+
+    por_ticker: dict[str, list] = defaultdict(list)
+    for b in barras:
+        if b["fecha"] < corte and b.get("cierre") not in (None, ""):
+            por_ticker[b["ticker"]].append((dt.date.fromisoformat(b["fecha"]), float(b["cierre"])))
+    fs: dict[str, dict] = defaultdict(dict)
+    for s in splits:
+        f = dt.date.fromisoformat(s["fecha_ex"])
+        fs[s["ticker"]][f] = fs[s["ticker"]].get(f, 1.0) * float(s["factor_split"])
+    manuales = corr.splits_manuales(correcciones, "tiingo")
+    for (t, f), factor in manuales.items():
+        fs[t][f] = fs[t].get(f, 1.0) * factor
+    dudosas = corr.barras_dudosas(correcciones, "tiingo")
+    salida = []
+    for t, serie in sorted(por_ticker.items()):
+        malas = {f for (tt, f) in dudosas if tt == t}
+        for r in corr.rendimientos_corregidos(serie, fs.get(t), malas):
+            if abs(r["rendimiento"]) > umbral:
+                marcas = []
+                if (r["fecha"] - r["fecha_previa"]).days > 10:
+                    marcas.append(f"hueco_largo({(r['fecha'] - r['fecha_previa']).days}d)")
+                if any(r["fecha_previa"] < f <= r["fecha"] for (tt, f) in dudosas if tt == t):
+                    marcas.append("salta_barra_dudosa")
+                salida.append({"ticker": t, "fecha": str(r["fecha"]), "fecha_previa": str(r["fecha_previa"]),
+                               "rendimiento_pct": round(100 * r["rendimiento"], 2), "marcas": marcas})
+    return salida
+
+
+def leer_correcciones() -> list[dict]:
+    from eslabon.silver import correcciones as corr
+
+    return corr.cargar((RAIZ / "config" / "correcciones_precios.json").read_bytes())
+
+
 def lista_backfill(inventario: list[dict], corte: str = "2016-01-08") -> list[str]:
     return sorted(f["ticker"] for f in inventario if f["primera"] <= corte)
 
@@ -166,10 +221,15 @@ def main(argv=None) -> int:
         return 0
     empalme = evaluar_empalme(athena(SQL_EMPALME))
     saltos = clasificar_saltos(athena(SQL_SALTOS.format(umbral=UMBRAL_SALTO)))
+    correcciones = leer_correcciones()
+    tras = saltos_corregidos(athena(SQL_SERIES), athena(SQL_SPLITS_TIINGO), correcciones)
     reporte = {
         "ejecutado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "empalme_2016_tiingo_vs_alpaca": empalme,
         "saltos_mayores_25pct_pre2016": {"total": len(saltos), "lista": saltos},
+        "saltos_tras_correcciones": {"correcciones": [c["id"] for c in correcciones], "total": len(tras),
+                                     "lista": tras,
+                                     "clasificacion": "docs/investigacion/18-saltos-pre2016.md"},
         "inventario_tiingo": inventario,
         "advertencias": [
             "Antes de 2016 Tiingo es fuente única: nada de esto está cuadrado contra otra fuente.",
@@ -184,6 +244,7 @@ def main(argv=None) -> int:
           f"dif. max {empalme.get('dif_max_pct')} % -> {'PASA' if empalme['pasa'] else 'NO PASA'}")
     print(f"Saltos > 25 % pre-2016 (para revision manual): {len(saltos)}; "
           f"posibles splits faltantes: {sum(1 for s in saltos if any('faltante' in m for m in s['marcas']))}")
+    print(f"Saltos > 25 % tras {len(correcciones)} correcciones (config/correcciones_precios.json): {len(tras)}")
     print(f"Tickers con barras pre-2016: {con_pre} de {len(inventario)}. Reporte: {salida}")
     return 0 if empalme["pasa"] else 1
 
