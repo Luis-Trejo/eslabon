@@ -18,7 +18,7 @@
     "XSD": "requiere saltar barras dudosas C-002 y C-005",
     "IGV": "requiere saltar barra dudosa C-006",
     "SMH": "antes de ~2011-12 probablemente era el Semiconductor HOLDRS (NO VERIFICADO; serie continua)",
-    "QQQ": "2000-01-07 (+12.4 %) cuadra con SPY; cerrar con NASDAQ100 de FRED",
+    "QQQ": "Cuadre contra NASDAQ100 de FRED (2026-10-24, L-026): niveles y semanas cuadran (sem. 2000-01-05..11: QQQ +0.2 % vs índice -0.1 %), pero los rendimientos DIARIOS de 2000-2004 no están sincronizados con el índice (mediana 30-60 pb, corr 0.86-0.98; 2000-01-07: +12.4 % vs +5.65 %, compensa al día siguiente). Diario confiable desde 2005 (mediana 3-8 pb, corr >= 0.99 desde 2006); antes de 2005 solo horizontes semanales o más.",
     "GLD": "sin hermanos ni segunda fuente: solo desde 2016 (dos fuentes)",
     "XLRE": "historia previa de 57 barras: solo desde 2016"
   }

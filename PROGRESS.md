@@ -51,8 +51,9 @@ Alpaca vs Tiingo 72/72 coinciden, dif. máx. 0.0 %). Pre-2016: 59 saltos revisad
 silver reconstruido (1 split manual + 3 barras dudosas visibles en Athena); quedan 56 saltos = 20 reales + 36
 confirmados por 10-K; los 9 saltos crudos de ETFs por split cuadran con su split registrado. Cuadre entre hermanos
 (`scripts/cuadres/hermanos.py`, investigacion/19) → **D-032: ETFs liberados según `config/liberacion_historia.json`**;
-C-005/C-006 aprobadas y subidas (6 correcciones en `silver/_config/`). **Falta:** Kike aplica `tfplan-nasdaq` (0/3/0)
-→ invocar FRED `{"modo":"historico","series":["NASDAQ100"]}` → silver `{"reconstruir":true}` → cuadre QQQ vs NASDAQ100. Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
+C-005/C-006 aprobadas y subidas (6 correcciones en `silver/_config/`). ✔ `tfplan-nasdaq` aplicado; NASDAQ100 cargado (5 peticiones); silver
+reconstruido (5 barras dudosas, 10 series, 0 imposibles). Cuadre QQQ vs NASDAQ100: niveles/semanas cuadran, diario
+confiable desde 2005 (L-026, advertencia en `liberacion_historia.json`). Pasos viejos: (2) Kike crea la key de FRED y la guarda en SSM (`infra/README.md`, sección FRED);
 (3) plan `tfplan-fred` + apply; (4) backfills y cuadres. Luego: C1.
 En paralelo: plan para prender las programaciones diarias (silver solo llega a 2026-10-21) y primera corrida de C1.
 
