@@ -67,3 +67,7 @@ node_modules/
 *_override.tf.json
 override.tf
 override.tf.json
+
+# Instantáneas de datos reales para el front (scripts/front/exportar.py): son datos, nunca van a git
+front/public/datos/
+front/public/datos.nuevo/
