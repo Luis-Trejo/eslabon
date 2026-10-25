@@ -26,6 +26,11 @@
 - **Ronda 1 de la mesa hecha** (2026-10-23): 3 tarjetas → escéptico descartó 2 y pidió reformular 1 (ventas de
   TSMC como sorpresa). Tarjeta para Kike en `hipotesis/candidatas/2026-10-23/TARJETA-KIKE.md`.
 
+- **Front con datos reales al cierre** (2026-10-24): `scripts/front/exportar.py` (Athena → `front/public/datos/`, cuadres
+  OK: 72/72, Alpaca=Tiingo 100 %, 0 barras dudosas; ~0.005 USD/mes); paneles de mercado/capas/mapa/macro reales, el
+  resto etiquetado SIMULADO. Pendiente Kike: tarea programada 21:30 (`front/README.md`), corrección del máximo de NVDA
+  2024-06-10 en Alpaca, y OK al relay en vivo (Alpaca IEX, 30 símbolos, `docs/investigacion/20`).
+
 ## Próximo paso
 
 F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); van 2 familias (sin tope desde D-029; todo intento cuenta). Ritmo
