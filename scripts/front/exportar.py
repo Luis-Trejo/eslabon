@@ -18,6 +18,10 @@ Cuadres (en `meta.json` y en consola; NORTE "cuadrar siempre"):
 3. Ningún precio exportado sale de una barra dudosa (se relee lo escrito).
 4. Consistencia: el precio del universo = último cierre de su archivo de velas.
 5. Splits: en cada fecha ex dentro de la ventana el rendimiento ajustado queda < 25 % (si no, el ajuste falló).
+6. Extremos erróneos (`extremo_erroneo` aprobados en `config/correcciones_precios.json`, p. ej. C-007 NVDA 2024-06-10):
+   el cierre es bueno y la barra se usa, pero el máximo/mínimo imposible se toma de la otra fuente si existe y cuadra
+   (cierre a < 0.5 % y extremo entre el cuerpo y 15 % más allá); si no, se recorta al cuerpo (max(o,c)/min(o,c)).
+   Nunca se inventa un precio. Lo aplicado queda en `meta.json` (`correcciones`) y en la nota de las velas.
 
 Si falla un cuadre crítico (3, 4 o sin filas) NO se publica: queda lo anterior y el intento en
 `data/front/ultimo_fallido.json`. Los avisos (1 o 2) sí se publican, marcados en `meta.json` y visibles en el front.
@@ -45,6 +49,8 @@ from pathlib import Path
 from typing import Callable
 
 RAIZ = Path(__file__).resolve().parents[2]
+if str(RAIZ / "src") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "src"))
 AWS = ["aws", "--profile", "default", "--region", "us-east-1"]
 DESTINO = RAIZ / "front" / "public" / "datos"
 INICIO_DOS_FUENTES = date(2016, 1, 4)
@@ -52,6 +58,8 @@ HORIZONTES = {"1s": 5, "1m": 21, "3m": 63, "12m": 252}
 TOLERANCIA_CUADRE = 0.005  # 0.5 % (L-014)
 MIN_COINCIDE = 0.95  # por debajo: aviso (L-014 midió 99.7 % en 2016-2026)
 SALTO_SPLIT = 0.25
+MECHA_MAX = 0.15  # un extremo a más de 15 % del cuerpo no se considera posible (mismo umbral que "mechas extremas")
+OTRA_FUENTE = {"alpaca": "tiingo", "tiingo": "alpaca"}
 USD_POR_TB = 5.0
 MIN_BYTES_CONSULTA = 10 * 1024**2  # Athena cobra mínimo 10 MB por consulta
 CDMX = timezone(timedelta(hours=-6))  # sin horario de verano
@@ -145,6 +153,15 @@ def leer_liberacion(raiz: Path = RAIZ) -> dict[str, date]:
     return {t: date.fromisoformat(f) for t, f in d.get("liberado_desde", {}).items()}
 
 
+def leer_extremos(raiz: Path = RAIZ) -> list[dict]:
+    """Correcciones `extremo_erroneo` aprobadas de `config/correcciones_precios.json` (lista vacía si no hay archivo)."""
+    ruta = raiz / "config" / "correcciones_precios.json"
+    if not ruta.exists():
+        return []
+    from eslabon.silver import correcciones as corr
+    return corr.extremos_erroneos(corr.cargar(ruta.read_bytes()), solo_aprobadas=True)
+
+
 # ---------------------------------------------------------------- SQL
 
 def _lista(tickers) -> str:
@@ -165,6 +182,15 @@ def sql_splits(tickers, anio_desde: int) -> str:
 
 
 SQL_DUDOSAS = "SELECT fuente, ticker, fecha, id_correccion FROM eslabon.barras_dudosas"
+
+
+def sql_barras_puntuales(fuente: str, pares: list[tuple[str, date]]) -> str:
+    """Barras de `fuente` para pares (ticker, fecha) concretos (la otra fuente de un extremo erróneo)."""
+    validos = [(t, d) for t, d in sorted(pares) if t.replace(".", "").replace("-", "").isalnum()]
+    anios = ", ".join(str(a) for a in sorted({d.year for _, d in validos}))
+    cond = " OR ".join(f"(ticker = '{t}' AND fecha = date '{d.isoformat()}')" for t, d in validos)
+    return (f"SELECT fuente, ticker, fecha, apertura, maximo, minimo, cierre, volumen FROM eslabon.barras_diarias "
+            f"WHERE fuente = '{fuente}' AND anio IN ({anios}) AND ({cond})")
 
 
 def sql_cierres_dia(fuente: str, dia: date) -> str:
@@ -232,6 +258,39 @@ def ajustar(barras: list[dict], splits: dict[date, float]) -> list[dict]:
     return salida
 
 
+def corregir_extremo(barra: dict, campo: str, otra: dict | None, fuente_otra: str) -> dict:
+    """Corrige en sitio el máximo o el mínimo imposible de una barra cruda (el cierre es bueno).
+
+    Toma el extremo de la otra fuente si su cierre cuadra (< 0.5 %) y el valor es posible (entre el cuerpo y 15 % más
+    allá); si no, lo recorta al cuerpo. Devuelve el detalle (valor original, nuevo, método y por qué)."""
+    clave = "h" if campo == "maximo" else "l"
+    cuerpo = max(barra["o"], barra["c"]) if campo == "maximo" else min(barra["o"], barra["c"])
+    info = {"campo": campo, "original": barra[clave]}
+    motivo, valor = None, None
+    if otra is None:
+        motivo = f"sin barra de {fuente_otra} ese día"
+    else:
+        dif = abs(otra["c"] / barra["c"] - 1)
+        valor = otra[clave]
+        info["otraFuente"] = {"fuente": fuente_otra, "valor": valor, "cierre": otra["c"],
+                              "difCierrePct": round(dif * 100, 4)}
+        if dif >= TOLERANCIA_CUADRE:
+            motivo = f"el cierre de {fuente_otra} no cuadra ({dif * 100:.3f} %)"
+        elif valor is None:
+            motivo = f"{fuente_otra} no trae {campo}"
+        elif campo == "maximo" and not cuerpo <= valor <= cuerpo * (1 + MECHA_MAX):
+            motivo = f"el maximo de {fuente_otra} ({valor}) no es posible para el cuerpo {cuerpo}"
+        elif campo == "minimo" and not cuerpo * (1 - MECHA_MAX) <= valor <= cuerpo:
+            motivo = f"el minimo de {fuente_otra} ({valor}) no es posible para el cuerpo {cuerpo}"
+    if motivo is None:
+        barra[clave] = valor
+        info.update(metodo="otra_fuente", nuevo=valor)
+    else:
+        barra[clave] = cuerpo
+        info.update(metodo="recorte_al_cuerpo", nuevo=cuerpo, motivo=motivo)
+    return info
+
+
 def variacion(velas: list[dict], n: int) -> float | None:
     if len(velas) <= n:
         return None
@@ -289,8 +348,12 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
     filas = consulta(sql_barras(tickers, "alpaca", max(desde.year, INICIO_DOS_FUENTES.year)))
     if desde < INICIO_DOS_FUENTES:
         filas += consulta(sql_barras(tickers, "tiingo", desde.year, INICIO_DOS_FUENTES.year, INICIO_DOS_FUENTES))
+    extremos = leer_extremos(raiz)
+    ids_extremo = {e["id"] for e in extremos}
     dudosas_filas = consulta(SQL_DUDOSAS)
-    dudosas = {(r["fuente"], r["ticker"], date.fromisoformat(r["fecha"])) for r in dudosas_filas}
+    # Un extremo_erroneo también vive en barras_dudosas (tipo/campo), pero su cierre es bueno: la barra NO se salta.
+    dudosas = {(r["fuente"], r["ticker"], date.fromisoformat(r["fecha"])) for r in dudosas_filas
+               if r.get("id_correccion") not in ids_extremo and r.get("tipo") != "extremo_erroneo"}
 
     crudas: dict[str, list[dict]] = defaultdict(list)
     saltadas = []
@@ -313,6 +376,29 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
                                     "fuente": r["fuente"]})
     if not crudas:
         raise RuntimeError("Athena no devolvió barras: no hay nada que exportar")
+
+    # 1b) Extremos erróneos: el extremo imposible se toma de la otra fuente si cuadra; si no, se recorta al cuerpo.
+    extremos_aplicados, extremos_no_aplicados, en_ventana = [], [], []
+    for e in extremos:
+        barra = next((b for b in crudas.get(e["ticker"], []) if b["fecha"] == e["fecha"] and b["fuente"] == e["fuente"]),
+                     None)
+        if barra is None:
+            extremos_no_aplicados.append({"id": e["id"], "ticker": e["ticker"], "fecha": e["fecha"].isoformat(),
+                                          "fuente": e["fuente"], "motivo": "la barra no está en la ventana exportada"})
+        else:
+            en_ventana.append((e, barra))
+    otras: dict[tuple[str, str, date], dict] = {}
+    for fuente_otra in sorted({OTRA_FUENTE.get(e["fuente"], "tiingo") for e, _ in en_ventana}):
+        pares = [(e["ticker"], e["fecha"]) for e, _ in en_ventana if OTRA_FUENTE.get(e["fuente"], "tiingo") == fuente_otra]
+        for r in consulta(sql_barras_puntuales(fuente_otra, pares)):
+            o, h, l, c = (_f(r[k]) for k in ("apertura", "maximo", "minimo", "cierre"))
+            if c and c > 0:
+                otras[(fuente_otra, r["ticker"], date.fromisoformat(r["fecha"]))] = {"o": o, "h": h, "l": l, "c": c}
+    for e, barra in en_ventana:
+        fuente_otra = OTRA_FUENTE.get(e["fuente"], "tiingo")
+        info = corregir_extremo(barra, e["campo"], otras.get((fuente_otra, e["ticker"], e["fecha"])), fuente_otra)
+        extremos_aplicados.append({"id": e["id"], "ticker": e["ticker"], "fecha": e["fecha"].isoformat(),
+                                   "fuente": e["fuente"], **info})
 
     corte = corte_mayoria(crudas)
     for t in crudas:
@@ -379,11 +465,15 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
         instrumentos.append(inst)
         if vs:
             tramos = sorted({v["_fuente"] for v in vs})
+            notas_corr = "".join(
+                f" Corrección {x['id']}: {x['campo']} del {x['fecha']} ({x['fuente']}) {x['original']} -> {x['nuevo']} "
+                f"({'tomado de ' + x['otraFuente']['fuente'] if x['metodo'] == 'otra_fuente' else 'recortado al cuerpo'})."
+                for x in extremos_aplicados if x["ticker"] == u["ticker"])
             archivos[f"velas/{u['ticker']}.json"] = {
                 "meta": _meta(f"datos/velas/{u['ticker']}.json · silver barras_diarias ({'+'.join(tramos)})", generado,
                               f"Velas diarias al cierre (no tiempo real) en USD, ajustadas por splits con fecha ex <= "
                               f"{corte} (acciones_corporativas tiingo+alpaca+manual); sin barras dudosas. "
-                              f"Sin ajuste por dividendos (rendimiento de precio)."),
+                              f"Sin ajuste por dividendos (rendimiento de precio).{notas_corr}"),
                 "ticker": u["ticker"], "unidad": "usd",
                 "velas": [{k: v[k] for k in ("t", "o", "h", "l", "c", "v")} for v in vs],
             }
@@ -427,6 +517,14 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
     # 7) Cuadres de lo que se va a escribir (se releen los objetos finales).
     # Una barra dudosa es de una fuente: se busca cada (fuente, ticker, fecha) dudoso entre las velas escritas.
     usadas = {(v["_fuente"], t, v["t"]) for t, vs in velas.items() for v in vs}
+    # Cada extremo corregido se relee en las velas escritas: ya no debe quedar como mecha imposible.
+    mecha_sigue = []
+    for x in extremos_aplicados:
+        vela = next((v for v in archivos.get(f"velas/{x['ticker']}.json", {}).get("velas", []) if v["t"] == x["fecha"]),
+                    None)
+        if vela is None or vela["h"] > (1 + MECHA_MAX) * max(vela["o"], vela["c"]) or \
+                vela["l"] < (1 - MECHA_MAX) * min(vela["o"], vela["c"]):
+            mecha_sigue.append(f"{x['id']} {x['ticker']} {x['fecha']}")
     escritas = {(t, v["t"]) for r, obj in archivos.items() if r.startswith("velas/") for t in [obj["ticker"]]
                 for v in obj["velas"]}
     exportadas_dudosas = sorted(f"{t} {fd} ({fu})" for fu, t, fd in dudosas
@@ -441,11 +539,17 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
         criticos.append("el precio del universo no cuadra con el último cierre de sus velas")
     if splits_mal:
         criticos.append("algún split no quedó ajustado (salto >= 25 % en su fecha ex)")
+    if mecha_sigue:
+        criticos.append("un extremo corregido sigue imposible en las velas escritas")
     avisos = []
     if faltan:
         avisos.append(f"{len(faltan)} tickers sin dato en la última sesión: {', '.join(faltan)}")
     if cruce["estado"] != "ok":
         avisos.append("cruce Alpaca vs Tiingo fuera de lo esperado")
+    recortes = [x for x in extremos_aplicados if x["metodo"] != "otra_fuente"]
+    if recortes:
+        avisos.append(f"{len(recortes)} extremos recortados al cuerpo (sin otra fuente que cuadre): "
+                      + ", ".join(f"{x['id']} {x['ticker']} {x['fecha']}" for x in recortes))
 
     meta = {
         "version": 1,
@@ -460,7 +564,10 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
             {"tabla": "eslabon.barras_diarias", "fuente": "tiingo",
              "uso": "cuadre de la última sesión" + ("; OHLCV antes de 2016 donde está liberado" if desde < INICIO_DOS_FUENTES else "")},
             {"tabla": "eslabon.acciones_corporativas", "fuente": "tiingo+alpaca+manual", "uso": "splits (fecha ex <= corte)"},
-            {"tabla": "eslabon.barras_dudosas", "fuente": "config/correcciones_precios.json", "uso": "barras que se saltan"},
+            {"tabla": "eslabon.barras_dudosas", "fuente": "config/correcciones_precios.json",
+             "uso": "barras con cierre imposible que se saltan (los extremo_erroneo no se saltan)"},
+            {"tabla": "config/correcciones_precios.json", "fuente": "repo",
+             "uso": "extremo_erroneo aprobados: maximo/minimo de la otra fuente si cuadra, si no recorte al cuerpo"},
             {"tabla": "eslabon.macro_diaria", "fuente": "FRED", "uso": ", ".join(MACRO)},
             {"tabla": "config/universo_etapa1.json", "fuente": "repo", "uso": "universo, capa y rol"},
         ],
@@ -476,8 +583,19 @@ def construir(consulta: Consulta, hoy: date, anios: int = 3, raiz: Path = RAIZ) 
                                      "inconsistentes": inconsistentes, "estado": "ok" if not inconsistentes else "falla"},
             "splits": {**info_splits, "enVentana": splits_ventana, "malAjustados": splits_mal,
                        "estado": "ok" if not splits_mal else "falla"},
+            "extremosCorregidos": {"aplicados": len(extremos_aplicados),
+                                   "otraFuente": len(extremos_aplicados) - len(recortes), "recortados": len(recortes),
+                                   "siguenImposibles": mecha_sigue,
+                                   "estado": "falla" if mecha_sigue else ("aviso" if recortes else "ok")},
             "saltosMayores25Pct": saltos,
             "mechasExtremas": mechas,
+        },
+        "correcciones": {
+            "extremosAplicados": extremos_aplicados,
+            "extremosNoAplicados": extremos_no_aplicados,
+            "barrasSaltadas": saltadas,
+            "nota": "Correcciones de config/correcciones_precios.json aplicadas a las velas exportadas. Nunca se inventa "
+                    "un precio: el extremo viene de la otra fuente (si cuadra) o se recorta al cuerpo de la barra.",
         },
         "archivos": sorted(archivos) + ["meta.json"],
     }
@@ -520,6 +638,8 @@ def reporte(meta: dict) -> str:
         f"Splits: {len(c['splits']['enVentana'])} en la ventana, {len(c['splits']['malAjustados'])} mal ajustados, "
         f"{len(c['splits']['futurosIgnorados'])} futuros ignorados, {len(c['splits']['discrepancias'])} discrepancias "
         f"-> {c['splits']['estado']}",
+        f"Extremos corregidos: {c['extremosCorregidos']['aplicados']} ({c['extremosCorregidos']['otraFuente']} de la otra "
+        f"fuente, {c['extremosCorregidos']['recortados']} recortados) -> {c['extremosCorregidos']['estado']}",
         f"Saltos >= 25 % en velas ajustadas (informativo): {len(c['saltosMayores25Pct'])}",
         f"Mechas extremas (informativo, h/l a > 15 % del cuerpo): {len(c['mechasExtremas'])} {c['mechasExtremas'][:5]}",
         f"ESTADO: {c['estado'].upper()}" + (f" | criticos: {c['criticos']}" if c["criticos"] else "")

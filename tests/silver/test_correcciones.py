@@ -61,6 +61,37 @@ def test_validacion_rechaza_correcciones_mal_capturadas(cambio, mensaje):
         corr.cargar({"correcciones": [base(**cambio)]})
 
 
+@pytest.mark.parametrize("cambio, mensaje", [
+    ({}, "'campo' = 'maximo' o 'minimo'"),
+    ({"campo": "cierre"}, "'campo' = 'maximo' o 'minimo'"),
+    ({"campo": "maximo", "maximo": 123.1}, "nunca se inventa"),
+    ({"campo": "maximo", "maximo_sustituto": 123.1}, "nunca se inventa"),
+])
+def test_validacion_extremo_erroneo(cambio, mensaje):
+    with pytest.raises(corr.CorreccionInvalida, match=mensaje):
+        corr.cargar({"correcciones": [base(tipo="extremo_erroneo", factor_split=None, **cambio)]})
+    with pytest.raises(corr.CorreccionInvalida, match="solo aplica a extremo_erroneo"):
+        corr.cargar({"correcciones": [base(tipo="cierre_erroneo", campo="maximo")]})
+
+
+def test_extremo_erroneo_c007_nvda_y_no_se_salta_en_rendimientos():
+    cs = corr.cargar((RAIZ / "config" / "correcciones_precios.json").read_bytes())
+    c7 = {c["id"]: c for c in cs}["C-007"]
+    assert (c7["ticker"], c7["fecha"], c7["tipo"], c7["campo"], c7["fuente_afectada"], c7["estado"]) == \
+        ("NVDA", "2024-06-10", "extremo_erroneo", "maximo", "alpaca", "aprobada")
+    assert corr.extremos_erroneos(cs, "alpaca", solo_aprobadas=True) == [
+        {"id": "C-007", "fuente": "alpaca", "ticker": "NVDA", "fecha": D(2024, 6, 10), "campo": "maximo"}]
+    assert corr.extremos_erroneos(cs, "tiingo") == []
+    # El cierre es bueno: no entra en las barras que se saltan para rendimientos.
+    assert ("NVDA", D(2024, 6, 10)) not in corr.barras_dudosas(cs)
+    # Pero sí queda registrada en barras_dudosas con tipo y campo.
+    filas = corr.filas_dudosas(cs)[("alpaca", 2024)]
+    assert [(f["ticker"], f["id_correccion"], f["tipo"], f["campo"]) for f in filas] == \
+        [("NVDA", "C-007", "extremo_erroneo", "maximo")]
+    assert all(f["tipo"] == "cierre_erroneo" and f["campo"] is None
+               for (fu, _), v in corr.filas_dudosas(cs).items() if fu == "tiingo" for f in v)
+
+
 def test_ids_repetidos_y_retiradas():
     with pytest.raises(corr.CorreccionInvalida, match="repetido"):
         corr.cargar({"correcciones": [base(), base()]})
@@ -91,10 +122,16 @@ def test_silver_escribe_split_manual_y_barras_dudosas(bronze, tmp_path, calendar
     cs = corr.cargar({"correcciones": [
         base(),
         base(id="C-901", ticker="NVDA", fecha="2025-07-02", tipo="cierre_erroneo", factor_split=None),
+        base(id="C-903", ticker="NVDA", fecha="2025-07-03", tipo="extremo_erroneo", campo="maximo",
+             fuente_afectada="alpaca", factor_split=None),
     ]})
     r = transformar(bronze, almacen, calendario, reloj=reloj, correcciones=cs)
     rc = r["correcciones"]
-    assert rc["cargadas"] and rc["splits_manuales"] == 1 and rc["barras_dudosas"] == 1
+    assert rc["cargadas"] and rc["splits_manuales"] == 1 and rc["barras_dudosas"] == 2
+    tx = pq.read_table(io.BytesIO(almacen.leer(llave_particion("barras_dudosas", "alpaca", 2025))))
+    assert tx.schema.equals(corr.ESQUEMA_DUDOSAS)
+    assert [(f["ticker"], f["fecha"], f["tipo"], f["campo"]) for f in tx.to_pylist()] == \
+        [("NVDA", D(2025, 7, 3), "extremo_erroneo", "maximo")]
     assert rc["dudosas_sin_barra"] == [] and rc["splits_en_dia_sin_sesion"] == []
     ta = pq.read_table(io.BytesIO(almacen.leer(llave_particion("acciones_corporativas", "manual", 2025))))
     assert ta.schema.equals(ESQUEMA_ACCIONES)
