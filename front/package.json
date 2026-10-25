@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Centro de mando local de Eslabón (paper, sin dinero real). Datos simulados mientras no existan los endpoints en AWS.",
+  "description": "Centro de mando local de Eslabón (paper, sin dinero real). Precios reales al cierre diario (public/datos/, scripts/front/exportar.py); lo demás simulado.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
