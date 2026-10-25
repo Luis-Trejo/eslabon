@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanelActivo, useBitacoraRapida, useCitas, useCitasAula, useDatos, useTicker } from '../contexto';
 import { Caja, Carga, ChipSimulado } from '../componentes/comunes';
 import { Cinta } from '../componentes/Cinta';
+import { Banner, ChipDe, ChipFuente, Frescura, MacroMini } from '../componentes/EstadoDatos';
 import { BotonAnotar } from '../aula/Aula';
 import { TEXTOS_AULA } from '../aula/textos';
 import { leerNotas } from '../bitacora/almacen';
-import type { EventosDia, Grafo, Universo } from '../datos/tipos';
+import type { EventosDia, Grafo, Horizonte, MetaExportacion, Universo } from '../datos/tipos';
 import { claseSigno, nivel, varPct } from '../lib/formato';
 import { citasFicha, FichaEmpresa, GraficaActiva, useFicha } from './Ficha';
 import { GrafoCadena, type Seleccion } from './GrafoCadena';
-import { citasMapa, EscalaColor, MapaCalorCuerpo } from './MapaCalor';
+import { citasMapa, EscalaColor, MapaCalorCuerpo, SelectorHorizonte, TOPE_HORIZONTE } from './MapaCalor';
 import { citasQueMovio, eventosDeHoy, TarjetaEvento } from './QueMovio';
 import { RiesgoCompacto } from './RiesgoCompacto';
 import { ListaVigilancia, useListaVigilancia, useSeries } from './Vigilancia';
@@ -23,9 +24,9 @@ function Zona({ id, children }: { id: string; children: ReactNode }) {
   return <PanelActivo.Provider value={id}>{children}</PanelActivo.Provider>;
 }
 
-function MapaMuro({ u }: { u: Universo }) {
-  useCitas(citasMapa(u, 'nucleo'));
-  return <MapaCalorCuerpo u={u} filtro="nucleo" clase="llena" />;
+function MapaMuro({ u, horizonte }: { u: Universo; horizonte: Horizonte }) {
+  useCitas(citasMapa(u, 'nucleo', horizonte));
+  return <MapaCalorCuerpo u={u} filtro="nucleo" horizonte={horizonte} clase="llena" />;
 }
 
 function VigilanciaMuro({ u }: { u: Universo }) {
@@ -50,7 +51,7 @@ function GrafoMuro({ g, u, evento, ticker }: { g: Grafo; u: Universo; evento: Ev
   const sel: Seleccion = enGrafo && (!evento || evento.ticker !== ticker) ? { nodo: ticker } : {};
   useCitas([
     { etiqueta: 'Grafo', valor: `${aristas.length} aristas curadas`, origen: `${g.meta.origen} · investigacion/12 §C.3` },
-    sel.nodo ? { etiqueta: 'Resaltado', valor: `cadena de ${ticker}`, origen: 'predecesores (aguas arriba) y sucesores (aguas abajo)' } : { etiqueta: 'Resaltado', valor: evento ? `propagación de ${evento.ticker}` : 'ninguno', origen: 'mock/eventos.json (SIMULADO)' },
+    sel.nodo ? { etiqueta: 'Resaltado', valor: `cadena de ${ticker}`, origen: 'predecesores (aguas arriba) y sucesores (aguas abajo)' } : { etiqueta: 'Resaltado', valor: evento ? `propagación de ${evento.ticker}` : 'ninguno', origen: 'eventos (SIMULADO)' },
   ]);
   return (
     <GrafoCadena
@@ -128,8 +129,8 @@ function BitacoraMini({ vuelta, irABitacora }: { vuelta: number; irABitacora?: (
   );
 }
 
-export function Muro({ salir, reloj, fuente, irABitacora, vueltaNotas }: {
-  salir?: () => void; reloj: ReactNode; fuente: string; irABitacora?: () => void; vueltaNotas: number;
+export function Muro({ salir, reloj, metaDatos = null, irABitacora, vueltaNotas }: {
+  salir?: () => void; reloj: ReactNode; metaDatos?: MetaExportacion | null; irABitacora?: () => void; vueltaNotas: number;
 }) {
   const [ticker] = useTicker();
   const [, setTicker] = useTicker();
@@ -139,6 +140,7 @@ export function Muro({ salir, reloj, fuente, irABitacora, vueltaNotas }: {
   const [eventoId, setEventoId] = useState('');
   const [foco, setFoco] = useState<string>('muro');
   const [rotando, setRotando] = useState(true);
+  const [horizonte, setHorizonte] = useState<Horizonte>('1d');
   const ultimaInteraccion = useRef(0);
 
   useEffect(() => {
@@ -174,10 +176,11 @@ export function Muro({ salir, reloj, fuente, irABitacora, vueltaNotas }: {
 
   return (
     <div className="muro">
-      <div className="banner-simulado" role="status">◆ DATOS SIMULADOS · paper · sin dinero real ◆</div>
+      <Banner meta={metaDatos} />
       <div className="barra-sup">
         <span className="marca">ESLABÓN<small>muro · cadena de la IA</small></span>
-        <span className={`chip ${fuente === 'simulado' ? 'simulado' : 'neutro'}`}>fuente: {fuente === 'simulado' ? 'ClienteSimulado' : 'ClienteApi'}</span>
+        <ChipFuente />
+        <Frescura meta={metaDatos} />
         <span className="chip neutro">modo paper</span>
         {inst && (
           <span className="fuerte" style={{ letterSpacing: '0.08em' }}>
@@ -185,6 +188,7 @@ export function Muro({ salir, reloj, fuente, irABitacora, vueltaNotas }: {
           </span>
         )}
         <span className="espacio" />
+        <MacroMini />
         <span className="teclas">clic en el mapa = ticker activo · A guía · M/Esc salir</span>
         {reloj}
         {salir && <button className="btn primario" onClick={salir} title="Salir del muro (M o Esc)">Salir del muro</button>}
@@ -194,29 +198,29 @@ export function Muro({ salir, reloj, fuente, irABitacora, vueltaNotas }: {
         {(uu) => (
           <div className="muro-cuerpo">
             <div className="muro-col izq">
-              <Caja titulo="Mapa de calor · núcleo" extra={<EscalaColor />} sinRelleno clase={foco === 'mapa' ? 'enfocada' : ''} alEnfocar={enfocar('mapa')}>
-                <Zona id="mapa"><MapaMuro u={uu} /></Zona>
+              <Caja titulo="Mapa de calor · núcleo" extra={<><ChipSimulado meta={uu.meta} /><SelectorHorizonte u={uu} valor={horizonte} cambiar={setHorizonte} /><EscalaColor tope={TOPE_HORIZONTE[horizonte]} /></>} sinRelleno clase={foco === 'mapa' ? 'enfocada' : ''} alEnfocar={enfocar('mapa')}>
+                <Zona id="mapa"><MapaMuro u={uu} horizonte={horizonte} /></Zona>
               </Caja>
-              <Caja titulo="Vigilancia" clase={foco === 'vigilancia' ? 'enfocada' : ''} alEnfocar={enfocar('vigilancia')}>
+              <Caja titulo="Vigilancia" extra={<ChipSimulado meta={uu.meta} />} clase={foco === 'vigilancia' ? 'enfocada' : ''} alEnfocar={enfocar('vigilancia')}>
                 <Zona id="vigilancia"><VigilanciaMuro u={uu} /></Zona>
               </Caja>
             </div>
             <div className="muro-col centro">
-              <Caja titulo={`${ticker} · gráfica rica`} extra={<ChipSimulado meta={uu.meta} />} sinRelleno clase={foco === 'ficha' ? 'enfocada' : ''} alEnfocar={enfocar('ficha')}>
+              <Caja titulo={`${ticker} · gráfica rica`} extra={<ChipDe key={ticker} cargar={(c) => c.velas(ticker)} />} sinRelleno clase={foco === 'ficha' ? 'enfocada' : ''} alEnfocar={enfocar('ficha')}>
                 <GraficaActiva ticker={ticker} clase="llena" />
               </Caja>
-              <Caja titulo="Ficha" clase={foco === 'ficha' ? 'enfocada' : ''} alEnfocar={enfocar('ficha')}>
+              <Caja titulo="Ficha" extra={<ChipDe key={ticker} cargar={(c) => c.velas(ticker)} />} clase={foco === 'ficha' ? 'enfocada' : ''} alEnfocar={enfocar('ficha')}>
                 <Zona id="ficha"><FichaMuro ticker={ticker} /></Zona>
               </Caja>
             </div>
             <div className="muro-col der">
-              <Caja titulo="Riesgo" clase={foco === 'riesgo' ? 'enfocada' : ''} alEnfocar={enfocar('riesgo')}>
+              <Caja titulo="Riesgo" extra={<ChipDe cargar={(c) => c.riesgo()} />} clase={foco === 'riesgo' ? 'enfocada' : ''} alEnfocar={enfocar('riesgo')}>
                 <Zona id="riesgo"><RiesgoCompacto /></Zona>
               </Caja>
-              <Caja titulo="Grafo · propagación" sinRelleno clase={foco === 'grafo' ? 'enfocada' : ''} alEnfocar={enfocar('grafo')}>
+              <Caja titulo="Grafo · propagación" extra={<><ChipDe cargar={(c) => c.grafo()} />{!uu.meta.simulado && <span className="chip bien" title={uu.meta.origen}>✓ variaciones reales</span>}</>} sinRelleno clase={foco === 'grafo' ? 'enfocada' : ''} alEnfocar={enfocar('grafo')}>
                 <Zona id="grafo">{g.datos ? <GrafoMuro g={g.datos} u={uu} evento={evento} ticker={ticker} /> : <div className="cargando">cargando…</div>}</Zona>
               </Caja>
-              <Caja titulo="Qué movió hoy" clase={foco === 'quemovio' ? 'enfocada' : ''} alEnfocar={enfocar('quemovio')}>
+              <Caja titulo="Qué movió hoy" extra={<ChipDe cargar={(c) => c.eventos()} />} clase={foco === 'quemovio' ? 'enfocada' : ''} alEnfocar={enfocar('quemovio')}>
                 <Zona id="quemovio">
                   {ev.datos ? <EventosMuro ev={ev.datos} eventoId={eventoId} elegir={(id, t) => { setEventoId(id); setTicker(t); }} /> : <div className="cargando">cargando…</div>}
                 </Zona>

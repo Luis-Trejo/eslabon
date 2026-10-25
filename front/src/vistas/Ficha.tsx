@@ -7,6 +7,14 @@ import type { Instrumento, MarcaSenal, Senales, SerieVelas, Universo } from '../
 import { capaTxt, claseSigno, fechaHoraEt, nivel, unidadTxt, varPct, veces } from '../lib/formato';
 import { fuerzaRelativa, rango52, variacionN, volumenRelativo } from '../lib/series';
 
+/**
+ * Las marcas de señales solo se pintan si son del mismo tipo que las velas (real con real, simulado con simulado):
+ * nunca se mezclan señales simuladas sobre precios reales sin decirlo.
+ */
+export function marcasCompatibles(serie: SerieVelas, s: Senales | null): boolean {
+  return !!s && s.meta.simulado === serie.meta.simulado;
+}
+
 /** Marcas del ticker: señales históricas + decisiones recientes (todas SIMULADAS mientras no haya paper). */
 export function marcasDe(s: Senales | null, ticker: string): MarcaSenal[] {
   if (!s) return [];
@@ -46,7 +54,8 @@ export function GraficaActiva({ ticker, clase = '' }: { ticker: string; clase?: 
 
 function CuerpoGrafica({ x, ticker, clase }: { x: DatosGrafica; ticker: string; clase: string }) {
   // Memorizados: si cambian de identidad en cada render, la gráfica se reconstruye completa.
-  const marcas = useMemo(() => marcasDe(x.senales, ticker), [x.senales, ticker]);
+  const compatibles = marcasCompatibles(x.serie, x.senales);
+  const marcas = useMemo(() => (compatibles ? marcasDe(x.senales, ticker) : []), [x.senales, ticker, compatibles]);
   const etf = useMemo(() => (x.etf ? { ticker: x.etf.ticker, velas: x.etf.velas } : null), [x.etf]);
   return (
     <div className={`grafica-rica ${clase}`}>
@@ -54,12 +63,18 @@ function CuerpoGrafica({ x, ticker, clase }: { x: DatosGrafica; ticker: string; 
         <span><i style={{ background: COLOR.ma20 }} />MA20</span>
         <span><i style={{ background: COLOR.ma50 }} />MA50</span>
         <span><i style={{ background: COLOR.ma200 }} />MA200</span>
-        <span><i className="punto" style={{ background: COLOR.marcaSube }} />señal subir</span>
-        <span><i className="punto" style={{ background: COLOR.marcaBaja }} />bajar</span>
-        <span><i className="punto" style={{ background: COLOR.marcaRech }} />rechazada por riesgo</span>
+        {compatibles ? (
+          <>
+            <span><i className="punto" style={{ background: COLOR.marcaSube }} />señal subir</span>
+            <span><i className="punto" style={{ background: COLOR.marcaBaja }} />bajar</span>
+            <span><i className="punto" style={{ background: COLOR.marcaRech }} />rechazada por riesgo</span>
+          </>
+        ) : (
+          <span className="tenue" title="Las señales todavía son simuladas: no se pintan sobre precios reales.">sin señales reales (las simuladas no se pintan aquí)</span>
+        )}
         <span><i style={{ background: COLOR.rsSpy }} />FR vs SPY</span>
         {x.etf && <span><i style={{ background: COLOR.rsEtf }} />FR vs {x.etf.ticker}</span>}
-        <span className="unidad">{unidadTxt(x.serie.unidad)}{x.serie.baseFecha ? ` · 100 = ${x.serie.baseFecha}` : ''}</span>
+        <span className="unidad">{unidadTxt(x.serie.unidad)}{x.serie.baseFecha ? ` · 100 = ${x.serie.baseFecha}` : ''}{!x.serie.meta.simulado && x.serie.velas.length ? ` · al cierre del ${x.serie.velas[x.serie.velas.length - 1].t} · ajustado por splits` : ''}</span>
       </div>
       <GraficaRica ticker={ticker} velas={x.serie.velas} unidad={x.serie.unidad} marcas={marcas} spy={x.spy?.velas ?? null} etf={etf} />
     </div>
@@ -139,7 +154,7 @@ export function FichaEmpresa({ ticker, d, compacta = false }: { ticker: string; 
           <div className="rango-txt"><span>{nivel(r.r52.min, unidad)}</span><span>{(r.r52.posicion * 100).toFixed(0)} % del rango</span><span>{nivel(r.r52.max, unidad)}</span></div>
         </>
       )}
-      <div className="seccion-t">Relaciones en el grafo</div>
+      <div className="seccion-t">Relaciones en el grafo {d.grafo && <ChipSimulado meta={d.grafo.meta} />}</div>
       {r.clientes.length + r.proveedores.length === 0 ? (
         <p className="tenue" style={{ margin: 0 }}>Sin aristas curadas (el tope es ~40, solo las que piden H-IA1 y H-IA5).</p>
       ) : (
@@ -152,7 +167,7 @@ export function FichaEmpresa({ ticker, d, compacta = false }: { ticker: string; 
           ))}
         </ul>
       )}
-      <div className="seccion-t">Eventos recientes</div>
+      <div className="seccion-t">Eventos recientes {d.eventos && <ChipSimulado meta={d.eventos.meta} />}</div>
       {r.eventos.length === 0 && (d.conoc?.documentos.length ?? 0) === 0 ? (
         <p className="tenue" style={{ margin: 0 }}>Sin eventos.</p>
       ) : (
@@ -171,7 +186,7 @@ export function FichaEmpresa({ ticker, d, compacta = false }: { ticker: string; 
           ))}
         </ul>
       )}
-      <div className="seccion-t">Hipótesis donde aparece</div>
+      <div className="seccion-t">Hipótesis donde aparece {d.lab && <ChipSimulado meta={d.lab.meta} />}</div>
       {r.hip.length === 0 ? <p className="tenue" style={{ margin: 0 }}>Ninguna: es contexto u observado.</p> : (
         <ul className="lista-mini">
           {r.hip.map((h) => <li key={h.id}><b>{h.id}</b> <span className="seg">{h.familia} · {h.estado} · {h.veredicto}</span></li>)}
@@ -179,7 +194,7 @@ export function FichaEmpresa({ ticker, d, compacta = false }: { ticker: string; 
       )}
       {r.decisiones.length > 0 && (
         <>
-          <div className="seccion-t">Decisiones del modelo (paper, simuladas)</div>
+          <div className="seccion-t">Decisiones del modelo (paper, simuladas) {d.senales && <ChipSimulado meta={d.senales.meta} />}</div>
           <ul className="lista-mini">
             {r.decisiones.map((x) => (
               <li key={x.id}><span className="tenue">{fechaHoraEt(x.momento).slice(0, 10)}</span><span>{x.hipotesis} {x.accion} → <Estatus tono={x.resultado === 'aprobada' ? 'bien' : x.resultado === 'recortada' ? 'aviso' : 'critico'}>{x.resultado}</Estatus> {x.motivosRiesgo[0] && <span className="tenue">{x.motivosRiesgo[0]}</span>}</span></li>
@@ -194,14 +209,15 @@ export function FichaEmpresa({ ticker, d, compacta = false }: { ticker: string; 
 
 export function citasFicha(d: DatosFicha, ticker: string) {
   const r = resumenFicha(d, ticker);
-  const origen = `mock/velas/${ticker}.json`;
+  const origen = d.serie.meta.origen;
+  const marca = (m?: { simulado: boolean; origen: string }) => (m ? `${m.origen}${m.simulado ? ' (SIMULADO)' : ''}` : '—');
   return [
     { etiqueta: `Nivel ${ticker}`, valor: nivel(d.inst?.precio, d.serie.unidad), origen: `${origen} · último cierre (${unidadTxt(d.serie.unidad)})` },
     { etiqueta: 'Rango 52 semanas', valor: r.r52 ? `${(r.r52.posicion * 100).toFixed(0)} % del rango` : '—', origen: `${origen} · mín/máx de las últimas ${r.r52?.sesiones ?? 0} sesiones (src/lib/series.ts rango52)` },
     { etiqueta: 'Volumen vs promedio 20 d', valor: veces(r.vrel), origen: `${origen} · v(hoy) / media de v de las 20 sesiones previas` },
-    { etiqueta: 'Fuerza relativa 60 d vs SPY', valor: r.frSpy == null ? '—' : r.frSpy.toFixed(1), origen: `(${ticker}/SPY) reescalado a 100 hace 60 sesiones, mock/velas/SPY.json` },
-    { etiqueta: 'Aristas (clientes / proveedores)', valor: `${r.clientes.length} / ${r.proveedores.length}`, origen: 'mock/grafo.json · investigacion/12 §C.3' },
-    { etiqueta: 'Hipótesis que lo usan', valor: r.hip.map((h) => h.id).join(', ') || 'ninguna', origen: 'mock/laboratorio.json · hipotesis[].tickers / capas' },
+    { etiqueta: 'Fuerza relativa 60 d vs SPY', valor: r.frSpy == null ? '—' : r.frSpy.toFixed(1), origen: `(${ticker}/SPY) reescalado a 100 hace 60 sesiones, ${d.spy?.meta.origen ?? 'SPY'}` },
+    { etiqueta: 'Aristas (clientes / proveedores)', valor: `${r.clientes.length} / ${r.proveedores.length}`, origen: `${marca(d.grafo?.meta)} · investigacion/12 §C.3` },
+    { etiqueta: 'Hipótesis que lo usan', valor: r.hip.map((h) => h.id).join(', ') || 'ninguna', origen: `${marca(d.lab?.meta)} · hipotesis[].tickers / capas` },
   ];
 }
 

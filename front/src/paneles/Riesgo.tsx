@@ -38,7 +38,7 @@ function Vista({ r }: { r: EstadoRiesgo }) {
   }
 
   useCitas([
-    { etiqueta: 'Exposición tema cadena IA', valor: `${pct(r.tema.peso)} de ${pct(topeTema, 0)}`, origen: `${r.meta.origen} · tema.peso (Σ pesos de posiciones L01-L13 + SMH/SOXX/GRID en mock/posiciones.json)` },
+    { etiqueta: 'Exposición tema cadena IA', valor: `${pct(r.tema.peso)} de ${pct(topeTema, 0)}`, origen: `${r.meta.origen} · tema.peso (Σ pesos de posiciones L01-L13 + SMH/SOXX/GRID en la cartera paper SIMULADA)` },
     { etiqueta: 'Capa más cargada', valor: r.capas[0] ? `${capaTxt(r.capas[0].nombre)} ${pct(r.capas[0].peso)}` : '—', origen: `${r.meta.origen} · capas[0] (tope 25 %, ARQUITECTURA-NUBE §7.1)` },
     { etiqueta: 'Correlación 60 d vs SMH', valor: num(r.correlacionVsSmh), origen: `${r.meta.origen} · correlacionVsSmh (retornos diarios de la curva paper vs SMH)` },
     { etiqueta: 'Interruptor H-IA5', valor: `${pct(r.interruptorBurbuja.retornoSmh2a, 0)} vs umbral ${pct(r.interruptorBurbuja.umbral, 0)}`, origen: `${r.meta.origen} · interruptorBurbuja (valor SIMULADO)` },

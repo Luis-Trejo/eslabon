@@ -48,9 +48,9 @@ function Vista({ g, u, ev }: { g: TGrafo; u: Universo | null; ev: EventosDia | n
   useCitas([
     { etiqueta: 'Aristas visibles', valor: `${visibles.length} de ${g.aristas.length}`, origen: `${g.meta.origen} · aristas[] con fecha ≤ ${corte} (investigacion/12 §C.3)` },
     { etiqueta: 'Con documento oficial (E)', valor: String(nE), origen: `${g.meta.origen} · aristas[].etiqueta empieza con "E"` },
-    { etiqueta: 'Nodos donde "pegó" hoy (|var| ≥ 3 %)', valor: pegados.join(', ') || 'ninguno', origen: 'mock/universo.json · variacionPct (SINTÉTICO)' },
+    { etiqueta: 'Nodos donde "pegó" hoy (|var| ≥ 3 %)', valor: pegados.join(', ') || 'ninguno', origen: `${u?.meta.origen ?? 'universo'} · variacionPct (${!u || u.meta.simulado ? 'SINTÉTICO' : `REAL, cierre ${u.sesion}`})` },
     ...(nodoSel ? [{ etiqueta: `Cadena de ${nodoSel.id}`, valor: `${visibles.filter((a) => a.destino === nodoSel.id).length} proveedores directos · ${visibles.filter((a) => a.origen === nodoSel.id).length} clientes directos`, origen: 'aristas visibles (predecesores = aguas arriba, sucesores = aguas abajo)' }] : []),
-    ...(evento ? [{ etiqueta: 'Evento resaltado', valor: evento.titulo, origen: `mock/eventos.json · ${evento.id} (SIMULADO)` }] : []),
+    ...(evento ? [{ etiqueta: 'Evento resaltado', valor: evento.titulo, origen: `eventos · ${evento.id} (SIMULADO)` }] : []),
     ...(aristaSel ? [{ etiqueta: `Arista fila ${aristaSel.fila}`, valor: `${aristaSel.origen} → ${aristaSel.destino}`, origen: `investigacion/12 §C.3 fila ${aristaSel.fila}, fuente ${aristaSel.fuente}` }] : []),
   ]);
 

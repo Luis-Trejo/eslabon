@@ -16,7 +16,7 @@ export function Cinta() {
   // Se duplica la lista para que el desplazamiento (−50 %) cierre el ciclo sin salto.
   return (
     <div className="cinta" aria-label="Cinta de precios">
-      <span className="etq-cinta">{unidad === 'idx' ? 'ÍNDICE 100 · SIM' : 'USD'}</span>
+      <span className="etq-cinta">{unidad === 'idx' ? 'ÍNDICE 100 · SIM' : `USD · CIERRE ${u.datos.sesion}`}</span>
       <div className="pista">
         {[0, 1].map((copia) =>
           lista.map((i) => (

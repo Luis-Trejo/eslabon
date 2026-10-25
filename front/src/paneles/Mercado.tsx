@@ -62,19 +62,19 @@ function Vista({ u }: { u: Universo }) {
   const velas = useDatos((c) => c.velas(sel), [sel]);
 
   useCitas([
-    { etiqueta: 'Instrumentos en universo', valor: String(u.instrumentos.length), origen: `${u.meta.origen} · instrumentos.length (184 del CSV + SPCX + 2 privadas)` },
+    { etiqueta: 'Instrumentos en universo', valor: String(u.instrumentos.length), origen: `${u.meta.origen} · instrumentos.length` },
     { etiqueta: 'Núcleo / periferia / contexto', valor: `${conteo('nucleo')} / ${conteo('periferia')} / ${conteo('contexto')}`, origen: `${u.meta.origen} · instrumentos[].anillo (FUNCIONAL §6.5)` },
     ...(instSel
       ? [
-          { etiqueta: `Nivel ${sel}`, valor: nivel(instSel.precio, u.unidadPrecio), origen: `${u.meta.origen} · ${sel}.precio = último cierre de mock/velas/${sel}.json (${unidadTxt(u.unidadPrecio)})` },
-          { etiqueta: `Variación ${sel}`, valor: varPct(instSel.variacionPct), origen: `(cierre ${u.sesion} − cierre previo) / cierre previo, mock/velas/${sel}.json` },
+          { etiqueta: `Nivel ${sel}`, valor: nivel(instSel.precio, u.unidadPrecio), origen: `${u.meta.origen} · ${sel}.precio = último cierre de su archivo de velas (${unidadTxt(u.unidadPrecio)})` },
+          { etiqueta: `Variación ${sel}`, valor: varPct(instSel.variacionPct), origen: `(cierre ${u.sesion} − cierre previo) / cierre previo, ${velas.datos?.meta.origen ?? 'velas'}` },
         ]
       : []),
   ]);
 
   return (
     <>
-      <TituloVista titulo="Mercado"><ChipSimulado meta={u.meta} /><span className="sub">sesión {u.sesion} · niveles en {unidadTxt(u.unidadPrecio)}</span></TituloVista>
+      <TituloVista titulo="Mercado"><ChipSimulado meta={u.meta} /><span className="sub">{u.meta.simulado ? `sesión ${u.sesion}` : `al cierre del ${u.sesion} (no es tiempo real)`} · niveles en {unidadTxt(u.unidadPrecio)}</span></TituloVista>
       <div className="filtros">
         <div className="seg-btn" role="group" aria-label="Anillo">
           {ANILLOS.map((a) => (

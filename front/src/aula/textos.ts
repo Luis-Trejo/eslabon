@@ -19,7 +19,7 @@ export interface TextoAula {
   ojo?: string;
 }
 
-const SIMULADO = 'Hoy todo nivel de precio es un ÍNDICE BASE 100 SIMULADO (100 = primera sesión de la serie), no un precio en USD.';
+const SIMULADO = 'Revisa la etiqueta de cada panel: «✓ real» = precios en USD al CIERRE del día indicado (no es tiempo real); «◆ SIMULADO» = índice base 100 inventado (100 = primera sesión), no un precio en USD.';
 
 export const TEXTOS_AULA: Record<string, TextoAula> = {
   mercado: {
@@ -36,7 +36,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       '"Variación media por capa" te dice qué eslabón se movió más hoy.',
       SIMULADO,
     ],
-    deDondeSale: ['Lista: docs/universo-ia-v0.csv (184 tickers) + SPCX y dos privadas (FUNCIONAL §6.5).', 'Velas: mock/velas/*.json, SINTÉTICAS. En real: DynamoDB (día en curso) + gold (histórico).'],
+    deDondeSale: ['Lista: docs/universo-ia-v0.csv (184 tickers) + SPCX y dos privadas (FUNCIONAL §6.5).', 'Velas: datos/velas/*.json (REALES al cierre diario, ajustadas por splits; scripts/front/exportar.py) o, si no hay exportación, mock/velas/*.json (SINTÉTICAS). Después: DynamoDB (día en curso) + gold (histórico).'],
     ojo: 'La lista curada tiene sesgo de selección (se armó sabiendo quién resultó ser "IA"): sirve hacia adelante, no para backtests.',
   },
   mapa: {
@@ -50,7 +50,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       '¿El color de una capa contradice la noticia del día? (p. ej. buena noticia y capa roja). Anota tu lectura.',
     ],
     comoLeerlo: ['Clic en un cuadro → ficha con su gráfica. El encabezado de cada grupo trae la variación media de la capa.', SIMULADO],
-    deDondeSale: ['mock/universo.json · variacionPct y liquidez (docs/universo-ia-v0.csv).', 'Algoritmo: treemap "squarified" (src/lib/treemap.ts).'],
+    deDondeSale: ['datos/universo.json (real: variaciones 1d/1s/1m/3m/12m y liquidez de 20 sesiones) o mock/universo.json (sintético, solo el día).', 'Algoritmo: treemap "squarified" (src/lib/treemap.ts).'],
   },
   ficha: {
     titulo: 'Ficha y gráfica rica',
@@ -67,7 +67,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       'Flecha verde = la estrategia pidió subir; roja = bajar; cuadro ámbar = el gestor de riesgo la rechazó.',
       SIMULADO,
     ],
-    deDondeSale: ['mock/velas/*.json (SINTÉTICAS), mock/senales.json (marcas = cruces 50/200 sobre la serie sintética + decisiones simuladas).', 'Relaciones: mock/grafo.json (investigacion/12 §C.3). Hipótesis: mock/laboratorio.json.'],
+    deDondeSale: ['datos/velas/*.json (REALES al cierre diario, ajustadas por splits; scripts/front/exportar.py) o, si no hay exportación, mock/velas/*.json (SINTÉTICAS). Señales: mock/senales.json (SIMULADAS; sobre precios reales no se pintan).', 'Relaciones: mock/grafo.json (investigacion/12 §C.3). Hipótesis: mock/laboratorio.json.'],
     ojo: 'Las marcas no son señales reales: hoy no corre ninguna estrategia con datos reales ni hay paper.',
   },
   vigilancia: {
@@ -80,7 +80,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       'Fíjate en las mini-gráficas que se parecen mucho: probablemente son la misma apuesta repetida.',
     ],
     comoLeerlo: ['La mini-gráfica es verde si el último cierre está arriba del de hace 60 sesiones. Clic en una fila → ficha.', SIMULADO],
-    deDondeSale: ['Lista en localStorage (eslabon.vigilancia.v1). Series: mock/velas/*.json.'],
+    deDondeSale: ['Lista en localStorage (eslabon.vigilancia.v1). Series: datos/velas/*.json (REALES al cierre diario, ajustadas por splits; scripts/front/exportar.py) o, si no hay exportación, mock/velas/*.json (SINTÉTICAS).'],
   },
   quemovio: {
     titulo: 'Qué movió hoy: evento → reacción → camino',
@@ -107,7 +107,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       'Mueve la fecha: ¿qué relación existía antes de un movimiento grande que recuerdes?',
     ],
     comoLeerlo: ['Línea continua = documento oficial (E); punteada = prensa o memoria (NV). Cuadro = no cotiza. Borde ámbar = |var. día| ≥ 3 %.', 'Rueda = zoom; arrastra el fondo para moverte; ⤢ ajusta.'],
-    deDondeSale: ['Aristas: docs/investigacion/12-ecosistema-ia.md §C.3 (fila, fuente y etiqueta en el detalle).', 'Variación del día: mock/universo.json (SINTÉTICA).'],
+    deDondeSale: ['Aristas: docs/investigacion/12-ecosistema-ia.md §C.3 (fila, fuente y etiqueta en el detalle).', 'Variación del día: datos/universo.json (real, al cierre) o mock/universo.json (sintética). Eventos: SIMULADOS.'],
     ojo: 'Las aristas curadas tienen tope (~40) y cada una debe traer fuente, fecha y la hipótesis que la pide.',
   },
   correlacion: {
@@ -120,7 +120,7 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       '¿Qué capa se queda independiente (p. ej. agua o energía regulada)? Es candidata a diversificador real dentro del tema.',
     ],
     comoLeerlo: ['Azul = se mueven juntas (+1), gris = sin relación (0), rojo = en contra (−1). Pasa el mouse para ver el par.'],
-    deDondeSale: ['mock/capas.json (índices por capa sobre velas SINTÉTICAS). Cálculo: src/lib/series.ts (Pearson sobre retornos diarios).'],
+    deDondeSale: ['datos/capas.json (índices equiponderados del núcleo P0 sobre precios reales) o mock/capas.json (sintéticos). Cálculo: src/lib/series.ts (Pearson sobre retornos diarios).'],
   },
   senales: {
     titulo: 'Señales y decisiones',
@@ -196,6 +196,6 @@ export const TEXTOS_AULA: Record<string, TextoAula> = {
       'Cuando algo te llame la atención, anótalo de inmediato en la bitácora: la hora y el contexto se pierden rápido.',
     ],
     comoLeerlo: ['Pasa el mouse sobre un panel y esta guía te explica ese panel. Sin interacción, la guía rota sola.', 'M o Esc sale del muro. A pausa o reanuda la rotación.'],
-    deDondeSale: ['Los mismos datos de cada panel (ClienteSimulado → mock/). Con datos reales, ClienteApi.'],
+    deDondeSale: ['Los mismos datos de cada panel: precios reales al cierre (ClienteArchivos → datos/) y lo demás SIMULADO (ClienteSimulado → mock/), cada panel con su etiqueta.'],
   },
 };
