@@ -28,8 +28,11 @@
 
 - **Front con datos reales al cierre** (2026-10-24): `scripts/front/exportar.py` (Athena → `front/public/datos/`, cuadres
   OK: 72/72, Alpaca=Tiingo 100 %, 0 barras dudosas; ~0.005 USD/mes); paneles de mercado/capas/mapa/macro reales, el
-  resto etiquetado SIMULADO. Pendiente Kike: tarea programada 21:30 (`front/README.md`), corrección del máximo de NVDA
-  2024-06-10 en Alpaca, y OK al relay en vivo (Alpaca IEX, 30 símbolos, `docs/investigacion/20`).
+  resto etiquetado SIMULADO. ✔ D-033: modo en vivo integrado (relay `scripts/vivo/arrancar.ps1`, 3 pruebas
+  Alpaca OK, seguridad Origin+token probada) y C-007 NVDA aplicada en el front. **Pendiente Kike:** tarea programada
+  21:30 (`front/README.md`), apply `tfplan-extremos` (0/8/0: columnas tipo/campo en `barras_dudosas` + código de
+  silver), **lunes 2026-10-26 6:00-15:00 CDMX primera prueba en vivo real**, martes `scripts/vivo/cuadre_vivo.py`;
+  después, JARVIS integra el tablero al HUD (D-033).
 
 ## Próximo paso
 
