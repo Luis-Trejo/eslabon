@@ -6,6 +6,7 @@ import type { ClienteEslabon } from '../datos';
 import type { Instrumento, MarcaSenal, Senales, SerieVelas, Universo } from '../datos/tipos';
 import { capaTxt, claseSigno, fechaHoraEt, nivel, unidadTxt, varPct, veces } from '../lib/formato';
 import { fuerzaRelativa, rango52, variacionN, volumenRelativo } from '../lib/series';
+import { datoVivo, EtiquetaVivo, useVivo, velaVivo } from '../vivo/contextoVivo';
 
 /**
  * Las marcas de señales solo se pintan si son del mismo tipo que las velas (real con real, simulado con simulado):
@@ -57,6 +58,10 @@ function CuerpoGrafica({ x, ticker, clase }: { x: DatosGrafica; ticker: string; 
   const compatibles = marcasCompatibles(x.serie, x.senales);
   const marcas = useMemo(() => (compatibles ? marcasDe(x.senales, ticker) : []), [x.senales, ticker, compatibles]);
   const etf = useMemo(() => (x.etf ? { ticker: x.etf.ticker, velas: x.etf.velas } : null), [x.etf]);
+  // Vela del día en vivo solo sobre velas reales (nunca sobre el índice simulado).
+  const vivo = useVivo();
+  const d = x.serie.meta.simulado || x.serie.unidad !== 'usd' ? null : datoVivo(vivo, x.u, x.inst);
+  const vela = velaVivo(d, x.serie.velas[x.serie.velas.length - 1]?.t);
   return (
     <div className={`grafica-rica ${clase}`}>
       <div className="leyenda">
@@ -74,9 +79,10 @@ function CuerpoGrafica({ x, ticker, clase }: { x: DatosGrafica; ticker: string; 
         )}
         <span><i style={{ background: COLOR.rsSpy }} />FR vs SPY</span>
         {x.etf && <span><i style={{ background: COLOR.rsEtf }} />FR vs {x.etf.ticker}</span>}
+        {vela && <EtiquetaVivo u={x.u} />}
         <span className="unidad">{unidadTxt(x.serie.unidad)}{x.serie.baseFecha ? ` · 100 = ${x.serie.baseFecha}` : ''}{!x.serie.meta.simulado && x.serie.velas.length ? ` · al cierre del ${x.serie.velas[x.serie.velas.length - 1].t} · ajustado por splits` : ''}</span>
       </div>
-      <GraficaRica ticker={ticker} velas={x.serie.velas} unidad={x.serie.unidad} marcas={marcas} spy={x.spy?.velas ?? null} etf={etf} />
+      <GraficaRica ticker={ticker} velas={x.serie.velas} unidad={x.serie.unidad} marcas={marcas} spy={x.spy?.velas ?? null} etf={etf} vivo={vela} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { MiniGrafica } from '../componentes/graficas';
 import type { SerieVelas, Universo } from '../datos/tipos';
 import { capaTxt, claseSigno, nivel, varPct, veces } from '../lib/formato';
 import { rango52, variacionN, volumenRelativo } from '../lib/series';
+import { datoVivo, EtiquetaVivo, horaEt, useVivo } from '../vivo/contextoVivo';
 
 export const CLAVE_VIGILANCIA = 'eslabon.vigilancia.v1';
 export const VIGILANCIA_INICIAL = ['NVDA', 'TSM', 'SMH', 'AVGO', 'MU', 'CEG', 'VST', 'VRT', 'ETN', 'ANET', 'CRWV', 'SMCI', 'SPY'];
@@ -41,6 +42,7 @@ export function ListaVigilancia({ tickers, series, u, quitar, compacta = false }
 }) {
   const [activo] = useTicker();
   const navegar = useNavegar();
+  const vivo = useVivo();
   const porT = new Map(u.instrumentos.map((i) => [i.ticker, i]));
   return (
     <div className="vigilancia" role="list" aria-label="Lista de vigilancia">
@@ -49,6 +51,10 @@ export function ListaVigilancia({ tickers, series, u, quitar, compacta = false }
         const i = porT.get(t);
         const velas = s?.velas ?? [];
         const vrel = volumenRelativo(velas);
+        // En vivo (relay + mercado abierto) se superponen nivel y % del día; si no, el cierre tal cual.
+        const d = datoVivo(vivo, u, i);
+        const precio = d ? d.precio : i?.precio;
+        const variacion = d ? d.variacionPct : i?.variacionPct;
         return (
           <div
             key={t}
@@ -60,8 +66,8 @@ export function ListaVigilancia({ tickers, series, u, quitar, compacta = false }
           >
             <b>{t}</b>
             <MiniGrafica valores={velas.slice(-60).map((v) => v.c)} />
-            <span className="num">{nivel(i?.precio, s?.unidad ?? u.unidadPrecio)}</span>
-            <span className={`num ${claseSigno(i?.variacionPct)}`}>{varPct(i?.variacionPct)}</span>
+            <span className={d ? 'num vivo' : 'num'} title={d ? `en vivo (IEX) · ${horaEt(d.t)}` : undefined}>{nivel(precio, s?.unidad ?? u.unidadPrecio)}</span>
+            <span className={`num ${claseSigno(variacion)}`}>{varPct(variacion)}</span>
             {!compacta && <span className={`num ${claseSigno(variacionN(velas, 20))}`}>{varPct(variacionN(velas, 20), 1)}</span>}
             {!compacta && <span className="num seg">{veces(vrel)} vol</span>}
             {!compacta && quitar && (
@@ -97,6 +103,7 @@ function Vista({ u }: { u: Universo }) {
     <>
       <TituloVista titulo="Vigilancia">
         <ChipSimulado meta={u.meta} />
+        <EtiquetaVivo u={u} />
         <span className="sub">tu lista · mini-gráfica 60 sesiones · variación día y 20 d · volumen vs promedio</span>
       </TituloVista>
       <div className="filtros">

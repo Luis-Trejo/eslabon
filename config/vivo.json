@@ -1,0 +1,19 @@
+{
+  "_nota": "Modo en vivo del front (D-033, docs/investigacion/20-datos-en-vivo-gratis.md). Solo visualizacion local y aprendizaje: los datos en vivo NUNCA se guardan como datos del modelo (no tocan bronze ni silver). Fuente: feed IEX gratis (aprox. 4 % del volumen de EE. UU.). Tope del plan Basic: 30 simbolos por WebSocket y 1 conexion por cuenta; el resto del universo va por snapshot REST cada 60 s. Uso personal: no compartir pantalla en vivo ni publicar.",
+  "version": 1,
+  "feed": "iex",
+  "url_stream": "wss://stream.data.alpaca.markets/v2/iex",
+  "url_stream_prueba": "wss://stream.data.alpaca.markets/v2/test",
+  "simbolo_prueba": "FAKEPACA",
+  "url_snapshots": "https://data.alpaca.markets/v2/stocks/snapshots",
+  "limite_simbolos_stream": 30,
+  "canales": ["trades", "bars"],
+  "segundos_snapshot": 60,
+  "ms_lote": 500,
+  "relay": {"host": "127.0.0.1", "puerto": 8765, "puerto_front": 5180},
+  "stream": [
+    "SPY", "QQQ", "SMH", "SOXX", "XLK", "IWM", "TLT", "UUP", "GLD",
+    "NVDA", "TSM", "AVGO", "AMD", "MU", "ASML", "AMAT", "LRCX", "KLAC", "MRVL", "ANET", "MSFT", "GOOGL", "AMZN", "META", "ORCL",
+    "VRT", "GEV", "CEG", "VST", "ETN"
+  ]
+}

@@ -12,6 +12,13 @@ Tipos:
 - `cierre_erroneo`: silver **no toca el precio** (nunca se inventa uno): marca la barra en la tabla aparte
   `silver/barras_dudosas/fuente=<f>/anio=<AAAA>/datos.parquet`. Quien calcule rendimientos debe saltarse esas barras
   (el rendimiento se mide contra la última barra no dudosa): `rendimientos_corregidos()`.
+- `extremo_erroneo`: el **cierre es bueno** pero el máximo o el mínimo de la barra es imposible (p. ej. una operación
+  fuera de escala el día de un split). Lleva `campo` = `"maximo"` o `"minimo"`. Silver tampoco toca el precio: registra
+  la barra en `barras_dudosas` con `tipo=extremo_erroneo` y `campo`, pero `barras_dudosas()` NO la devuelve (el cierre
+  sirve para rendimientos). Quien dibuje velas (el exportador del front) toma ese extremo de la **otra fuente** si existe
+  y cuadra (mismo cierre a < 0.5 % y el extremo dentro de lo posible); si no, lo recorta al cuerpo
+  (`max(o, c)` / `min(o, c)`) y lo marca. Nunca se inventa un precio: no lleva valor sustituto. `extremos_erroneos()`
+  da la lista.
 
 Silver regenera completas estas particiones en cada corrida (son pocas filas): si una corrección se retira, su
 partición queda vacía. En la Lambda el archivo se lee de `silver/_config/correcciones_precios.json` (lo sube quien
@@ -27,13 +34,18 @@ import json
 import pyarrow as pa
 
 LLAVE_CONFIG = "silver/_config/correcciones_precios.json"
-TIPOS = ("split_faltante", "cierre_erroneo")
+TIPOS = ("split_faltante", "cierre_erroneo", "extremo_erroneo")
+TIPOS_DUDOSAS = ("cierre_erroneo", "extremo_erroneo")
+CAMPOS_EXTREMO = ("maximo", "minimo")
+PRECIOS_PROHIBIDOS = ("cierre", "precio", "cierre_sustituto", "valor", "valor_sustituto", "maximo", "minimo",
+                      "maximo_sustituto", "minimo_sustituto")
 FUENTE_MANUAL = "manual"
 ARCHIVO = "config/correcciones_precios.json"
 
 ESQUEMA_DUDOSAS = pa.schema([
     ("ticker", pa.string()), ("fecha", pa.date32()), ("motivo", pa.string()), ("id_correccion", pa.string()),
     ("evidencia", pa.string()), ("registrado", pa.date32()),
+    ("tipo", pa.string()), ("campo", pa.string()),  # cierre_erroneo (campo nulo) | extremo_erroneo (maximo/minimo)
     ("ingested_at", pa.timestamp("ms", tz="UTC")), ("sha256_origen", pa.string()), ("archivo_origen", pa.string()),
 ])
 
@@ -68,6 +80,13 @@ def validar(c: dict) -> dict:
             raise CorreccionInvalida(f"{cid}: split_faltante necesita factor_split > 0 y distinto de 1")
     if c["tipo"] == "cierre_erroneo" and any(k in c for k in ("cierre", "precio", "cierre_sustituto")):
         raise CorreccionInvalida(f"{cid}: cierre_erroneo no lleva precio sustituto (nunca se inventa un precio)")
+    if c["tipo"] == "extremo_erroneo":
+        if c.get("campo") not in CAMPOS_EXTREMO:
+            raise CorreccionInvalida(f"{cid}: extremo_erroneo necesita 'campo' = 'maximo' o 'minimo'")
+        if any(k in c for k in PRECIOS_PROHIBIDOS):
+            raise CorreccionInvalida(f"{cid}: extremo_erroneo no lleva precio sustituto (nunca se inventa un precio)")
+    elif "campo" in c:
+        raise CorreccionInvalida(f"{cid}: 'campo' solo aplica a extremo_erroneo")
     return c
 
 
@@ -122,18 +141,19 @@ def filas_acciones_manuales(correcciones: list[dict], sesiones: set | None = Non
 
 
 def filas_dudosas(correcciones: list[dict]) -> dict[tuple[str, int], list[dict]]:
-    """{(fuente, anio): filas} de `barras_dudosas` para los cierres erróneos."""
+    """{(fuente, anio): filas} de `barras_dudosas` para los cierres y extremos erróneos (columnas `tipo` y `campo`)."""
     salida: dict[tuple[str, int], list[dict]] = {}
     for c in correcciones:
-        if c["tipo"] != "cierre_erroneo":
+        if c["tipo"] not in TIPOS_DUDOSAS:
             continue
         fecha = dt.date.fromisoformat(c["fecha"])
         salida.setdefault((c["fuente_afectada"], fecha.year), []).append({
             "ticker": _ticker(c["ticker"]), "fecha": fecha, "motivo": c["motivo"], "id_correccion": c["id"],
             "evidencia": json.dumps(c["evidencia"], ensure_ascii=False, sort_keys=True),
-            "registrado": dt.date.fromisoformat(c["registrado"]), **_procedencia(c),
+            "registrado": dt.date.fromisoformat(c["registrado"]), "tipo": c["tipo"], "campo": c.get("campo"),
+            **_procedencia(c),
         })
-    return {k: sorted(v, key=lambda f: (f["ticker"], f["fecha"])) for k, v in salida.items()}
+    return {k: sorted(v, key=lambda f: (f["ticker"], f["fecha"], f["id_correccion"])) for k, v in salida.items()}
 
 
 def dividendos_reclasificados(correcciones: list[dict]) -> set[tuple[str, str, dt.date]]:
@@ -149,8 +169,19 @@ def splits_manuales(correcciones: list[dict], fuente: str | None = None) -> dict
 
 
 def barras_dudosas(correcciones: list[dict], fuente: str | None = None) -> set[tuple[str, dt.date]]:
+    """Barras con CIERRE imposible (se saltan en rendimientos). Los `extremo_erroneo` no entran: su cierre es bueno."""
     return {(_ticker(c["ticker"]), dt.date.fromisoformat(c["fecha"]))
             for c in correcciones if c["tipo"] == "cierre_erroneo" and (fuente is None or c["fuente_afectada"] == fuente)}
+
+
+def extremos_erroneos(correcciones: list[dict], fuente: str | None = None,
+                      solo_aprobadas: bool = False) -> list[dict]:
+    """Correcciones `extremo_erroneo` como [{id, fuente, ticker, fecha, campo}] (opcionalmente de una fuente)."""
+    return [{"id": c["id"], "fuente": c["fuente_afectada"], "ticker": _ticker(c["ticker"]),
+             "fecha": dt.date.fromisoformat(c["fecha"]), "campo": c["campo"]}
+            for c in correcciones if c["tipo"] == "extremo_erroneo"
+            and (fuente is None or c["fuente_afectada"] == fuente)
+            and (not solo_aprobadas or c["estado"] == "aprobada")]
 
 
 def rendimientos_corregidos(serie: list[tuple[dt.date, float]], splits: dict[dt.date, float] | None = None,

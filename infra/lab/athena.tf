@@ -83,7 +83,7 @@ locals {
       ], local.columnas_procedencia)
     }
     barras_dudosas = {
-      descripcion = "Barras que la fuente trae con un precio imposible (config/correcciones_precios.json). El precio no se toca: quien calcule rendimientos las salta."
+      descripcion = "Barras que la fuente trae con un precio imposible (config/correcciones_precios.json). El precio no se toca: quien calcule rendimientos salta las de tipo cierre_erroneo; las extremo_erroneo solo afectan maximo/minimo."
       columnas = concat([
         { nombre = "ticker", tipo = "string", comentario = "" },
         { nombre = "fecha", tipo = "date", comentario = "Sesión de la barra dudosa" },
@@ -91,6 +91,8 @@ locals {
         { nombre = "id_correccion", tipo = "string", comentario = "C-NNN en config/correcciones_precios.json" },
         { nombre = "evidencia", tipo = "string", comentario = "JSON con URL y fecha" },
         { nombre = "registrado", tipo = "date", comentario = "" },
+        { nombre = "tipo", tipo = "string", comentario = "cierre_erroneo (se salta la barra) | extremo_erroneo (cierre bueno; solo maximo/minimo malo)" },
+        { nombre = "campo", tipo = "string", comentario = "extremo_erroneo: maximo | minimo; nulo en cierre_erroneo" },
       ], local.columnas_procedencia)
     }
   }

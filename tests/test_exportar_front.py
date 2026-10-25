@@ -175,3 +175,109 @@ def test_publicar_escribe_meta_al_final_y_limpia(raiz, tmp_path):
     texto = ex.reporte(meta)
     assert "ESTADO: OK" in texto
     texto.encode("cp1252")  # imprimible en la consola de Windows
+
+
+# ---------------------------------------------------------------- extremo_erroneo (C-007 NVDA 2024-06-10)
+
+EXTREMO_SMH = SESIONES[50]
+
+
+def _correccion_extremo(raiz, campo="maximo", estado="aprobada", ticker="SMH"):
+    c = {"id": "C-T7", "ticker": ticker, "fecha": EXTREMO_SMH.isoformat(), "tipo": "extremo_erroneo", "campo": campo,
+         "fuente_afectada": "alpaca", "motivo": "prueba", "autor": "pruebas", "registrado": "2026-10-24",
+         "estado": estado, "evidencia": [{"url": "athena:x", "fecha": "2026-10-24"}]}
+    (raiz / "config" / "correcciones_precios.json").write_text(json.dumps({"correcciones": [c]}), encoding="utf-8")
+
+
+class AthenaExtremo(AthenaFalso):
+    """SMH en alpaca trae un máximo imposible (+60 %) en EXTREMO_SMH; tiingo trae la barra buena (o no la trae)."""
+
+    def __init__(self, tiingo_barra=True, tiingo_cierre_factor=1.0, dudosa_en_silver=False):
+        super().__init__()
+        self.tiingo_barra, self.factor, self.dudosa_en_silver = tiingo_barra, tiingo_cierre_factor, dudosa_en_silver
+
+    def __call__(self, sql):
+        filas = super().__call__(sql)
+        if "barras_dudosas" in sql and self.dudosa_en_silver:
+            return filas + [{"fuente": "alpaca", "ticker": "SMH", "fecha": EXTREMO_SMH.isoformat(), "id_correccion": "C-T7"}]
+        if "barras_diarias" in sql and "apertura" in sql:
+            if "'alpaca'" in sql:
+                for f in filas:
+                    if f["ticker"] == "SMH" and f["fecha"] == EXTREMO_SMH.isoformat():
+                        f["maximo"] = f["cierre"] * 1.6
+                        if self.minimo_malo:
+                            f["minimo"] = f["cierre"] * 0.4
+            elif "'tiingo'" in sql and self.tiingo_barra:
+                assert "SMH" in sql and EXTREMO_SMH.isoformat() in sql
+                filas = [dict(f, cierre=f["cierre"] * self.factor) for f in barras("tiingo")
+                         if f["ticker"] == "SMH" and f["fecha"] == EXTREMO_SMH.isoformat()]
+        return filas
+
+    minimo_malo = False
+
+
+def _vela(archivos, t, d):
+    return next(v for v in archivos[f"velas/{t}.json"]["velas"] if v["t"] == d.isoformat())
+
+
+def test_sin_correccion_la_mecha_imposible_se_ve(raiz):
+    archivos, meta = ex.construir(AthenaExtremo(), HOY, anios=1, raiz=raiz)
+    v = _vela(archivos, "SMH", EXTREMO_SMH)
+    assert v["h"] == pytest.approx(v["c"] * 1.6, rel=1e-3)
+    assert any(m.startswith(f"SMH {EXTREMO_SMH}") for m in meta["cuadres"]["mechasExtremas"])
+    assert meta["correcciones"]["extremosAplicados"] == []
+
+
+def test_extremo_erroneo_toma_el_maximo_de_la_otra_fuente(raiz):
+    _correccion_extremo(raiz)
+    a = AthenaExtremo(dudosa_en_silver=True)  # aunque silver ya la registre en barras_dudosas, la barra NO se salta
+    archivos, meta = ex.construir(a, HOY, anios=1, raiz=raiz)
+    v = _vela(archivos, "SMH", EXTREMO_SMH)
+    assert v["h"] == pytest.approx(v["c"] * 1.01, rel=1e-6)  # el máximo de tiingo
+    assert v["c"] == pytest.approx(250 * (1 + 0.001 * 50), abs=1e-3)  # el cierre (bueno) no cambia
+    x = meta["correcciones"]["extremosAplicados"]
+    assert len(x) == 1 and x[0]["id"] == "C-T7" and x[0]["metodo"] == "otra_fuente"
+    assert x[0]["otraFuente"]["fuente"] == "tiingo" and x[0]["otraFuente"]["difCierrePct"] == 0
+    assert x[0]["original"] == pytest.approx(v["c"] * 1.6, rel=1e-6)
+    c = meta["cuadres"]
+    assert c["extremosCorregidos"] == {"aplicados": 1, "otraFuente": 1, "recortados": 0, "siguenImposibles": [],
+                                       "estado": "ok"}
+    assert c["estado"] == "ok" and not any(m.startswith("SMH ") for m in c["mechasExtremas"])
+    assert c["barrasDudosas"]["saltadasEnVentana"] == [f"MU {DUDOSA_MU} (alpaca)"]
+    assert "C-T7" in archivos["velas/SMH.json"]["meta"]["nota"]
+    assert sum(1 for s in a.sql if "'tiingo'" in s and "apertura" in s) == 1  # una sola consulta puntual
+    ex.reporte(meta).encode("cp1252")
+
+
+@pytest.mark.parametrize("kwargs, motivo", [
+    ({"tiingo_barra": False}, "sin barra de tiingo"),
+    ({"tiingo_cierre_factor": 1.02}, "no cuadra"),
+])
+def test_extremo_sin_otra_fuente_que_cuadre_se_recorta_al_cuerpo(raiz, kwargs, motivo):
+    _correccion_extremo(raiz)
+    archivos, meta = ex.construir(AthenaExtremo(**kwargs), HOY, anios=1, raiz=raiz)
+    v = _vela(archivos, "SMH", EXTREMO_SMH)
+    assert v["h"] == pytest.approx(max(v["o"], v["c"]))
+    x = meta["correcciones"]["extremosAplicados"][0]
+    assert x["metodo"] == "recorte_al_cuerpo" and motivo in x["motivo"]
+    assert meta["cuadres"]["extremosCorregidos"]["estado"] == "aviso" and meta["cuadres"]["estado"] == "aviso"
+
+
+def test_extremo_minimo_y_propuestas_no_se_aplican(raiz):
+    _correccion_extremo(raiz, estado="propuesta")
+    _, meta = ex.construir(AthenaExtremo(), HOY, anios=1, raiz=raiz)
+    assert meta["correcciones"]["extremosAplicados"] == []
+    _correccion_extremo(raiz, campo="minimo")
+    a = AthenaExtremo()
+    a.minimo_malo = True
+    archivos, meta = ex.construir(a, HOY, anios=1, raiz=raiz)
+    v = _vela(archivos, "SMH", EXTREMO_SMH)
+    assert v["l"] == pytest.approx(v["c"] * 0.99, rel=1e-6)
+    assert meta["correcciones"]["extremosAplicados"][0]["campo"] == "minimo"
+
+
+def test_extremo_fuera_de_ventana_se_reporta(raiz):
+    _correccion_extremo(raiz, ticker="QQQ")
+    _, meta = ex.construir(AthenaExtremo(), HOY, anios=1, raiz=raiz)
+    assert meta["correcciones"]["extremosNoAplicados"][0]["id"] == "C-T7"
+    assert meta["cuadres"]["extremosCorregidos"]["aplicados"] == 0
