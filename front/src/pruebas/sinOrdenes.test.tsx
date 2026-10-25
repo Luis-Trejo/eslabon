@@ -26,6 +26,7 @@ import { ProveedorEslabon } from '../contexto';
 import { ClienteSimulado } from '../datos/clienteSimulado';
 import { ClienteApi } from '../datos/clienteApi';
 import { ClienteArchivos } from '../datos/clienteArchivos';
+import { ClienteVivo } from '../vivo/clienteVivo';
 import { almacenMemoria, lectorDisco } from './utiles';
 
 const PROHIBIDO = /(comprar|vender|compra\b|venta\b|buy|sell|order|orden(?!ar)|operar|ejecutar|trade|submit|enviar|cancelar orden|dinero real|live)/i;
@@ -41,7 +42,7 @@ function controlesProhibidos(): string[] {
 
 describe('Sin controles de órdenes', () => {
   it('ninguna implementación de ClienteEslabon expone métodos de órdenes', () => {
-    const metodos = [ClienteSimulado.prototype, ClienteApi.prototype, ClienteArchivos.prototype].flatMap((p) => Object.getOwnPropertyNames(p));
+    const metodos = [ClienteSimulado.prototype, ClienteApi.prototype, ClienteArchivos.prototype, ClienteVivo.prototype].flatMap((p) => Object.getOwnPropertyNames(p));
     const malos = metodos.filter((m) => /(orden|order|compra|vend|buy|sell|enviar|submit|cancel|trade|ejecut)/i.test(m));
     expect(malos).toEqual([]);
   });

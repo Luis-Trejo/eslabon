@@ -135,9 +135,12 @@ HUD ya usa para `ninos.html` y `codigo.html` (capa a pantalla completa con ifram
 (filas, % a < 0.5 %, dif. máx.), tickers con dato en la última sesión (72), ningún precio de una barra dudosa, precio
 del universo = último cierre de sus velas, y que en cada fecha ex de split el rendimiento ajustado quede < 25 %. Si
 falla uno crítico **no se publica** (queda lo anterior; detalle en `data/front/ultimo_fallido.json`). Informativos:
-saltos ≥ 25 % y mechas imposibles (p. ej. Alpaca NVDA 2024-06-10 máximo 195.95 vs 123.10 en Tiingo: el precio no se
-toca; la corrección va con evidencia a `config/correcciones_precios.json`). Costo: ~3 MB escaneados por corrida
-(5 consultas; Athena cobra mínimo 10 MB por consulta → ~0.0002 USD).
+saltos ≥ 25 % y mechas imposibles. **Extremos erróneos** (`extremo_erroneo` aprobados en
+`config/correcciones_precios.json`, p. ej. C-007: Alpaca NVDA 2024-06-10 máximo 195.95 vs 123.10 en Tiingo con
+apertura, mínimo y cierre idénticos): la barra se usa (el cierre es bueno) y el extremo se toma de la otra fuente si su
+cierre cuadra (< 0.5 %) y el valor es posible; si no, se recorta al cuerpo y queda como aviso. Nunca se inventa un
+precio; lo aplicado queda en `meta.json` → `correcciones.extremosAplicados` y en la nota de las velas. Costo: ~3 MB
+escaneados por corrida (6 consultas; Athena cobra mínimo 10 MB por consulta → ~0.0003 USD).
 
 `ClienteArchivos` lee esos JSON (`fetch` a `/datos/*.json`, valida la forma y que `meta.simulado = false`). Lo que aún
 no tiene datos reales lo delega en `ClienteSimulado` y lo devuelve con **`meta.simulado = true`**; en la gráfica, las
@@ -167,21 +170,65 @@ schtasks /Delete /TN "Eslabon\ActualizarFront" /F # para quitarla
 (La hora es la del reloj de la PC, que está en CDMX. Si la PC está apagada a esa hora, la corrida se pierde ese día;
 para que corra al prender, en el Programador de tareas marca "Ejecutar la tarea lo antes posible si se omitió".)
 
-### Tiempo real (siguiente paso, propuesta; no implementado)
+## Modo en vivo (D-033): relay local del feed IEX
 
-Hoy los datos son de **cierre diario**. La opción barata para ver precios durante la sesión es el **WebSocket de datos
-de mercado de Alpaca con el feed IEX** (gratis con la cuenta paper; solo operaciones de IEX, ~2-3 % del volumen, así
-que el precio es indicativo, no el consolidado SIP). Diseño propuesto:
+Encima del tablero al cierre, una capa **opcional** superpone el precio y el % del día **en vivo** en la cinta, la
+vigilancia, la barra del muro y la **vela del día** de la gráfica, con la etiqueta discreta **"EN VIVO · IEX (≈4 % del
+volumen) · HH:MM:SS ET"**. Si el relay no está corriendo o el mercado está cerrado, el tablero se ve **exactamente**
+igual que al cierre (lo vigilan las pruebas). Lo vivo solo se pinta sobre precios reales (nunca sobre el simulado) y
+solo si el dato es de un día posterior al último cierre oficial exportado; el % se mide contra ese cierre oficial.
 
-1. Un proceso local (o una tarea en Fargate en horario de mercado) se suscribe a `trades`/`bars` de los 72 tickers con
-   la llave de solo lectura de datos (variables de entorno o SSM, nunca en el front) y publica a un WebSocket local de
-   solo lectura (`ws://127.0.0.1:…`).
-2. El front superpone la última vela del día sobre las velas de cierre, marcada **"intradía IEX, no consolidado"**,
-   y la cinta cambia de "USD · CIERRE" a "IEX en curso".
-3. Al cierre, manda la exportación de la noche (velas oficiales con su cuadre).
+```powershell
+# Todo junto (relay + front de Vite en otra ventana):
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\vivo\arrancar.ps1
+# o por separado:
+.venv\Scripts\python.exe scripts\vivo\relay.py            # IEX en vivo
+.venv\Scripts\python.exe scripts\vivo\relay.py --prueba   # stream de prueba v2/test (FAKEPACA), funciona 24/7
+npm --prefix front run dev                                   # http://127.0.0.1:5180/#muro
+```
 
-Sigue siendo solo lectura: ninguna conexión de órdenes. Requiere el OK de Kike (límites de conexiones del plan gratis,
-términos de uso de datos y dónde corre el proceso).
+**Cómo funciona.** `src/eslabon/vivo/relay.py` abre **una sola** conexión al WebSocket IEX gratis (el plan permite 1)
+con los **30 símbolos** de `config/vivo.json` (`trades` + `bars`; tope del plan, se valida al arrancar) y pide un
+snapshot REST `feed=iex` cada **60 s** para los otros 42 tickers y la vela del día de todos. Reparte a las pestañas por
+WebSocket en `127.0.0.1:8765` con lotes cada ~500 ms y cola acotada. Reconexión con backoff y jitter (1…60 s); 405
+(símbolos de más) recorta la lista y pasa los sobrantes a REST; 406 (otra conexión con la misma cuenta: cierra el otro
+relay o script) espera 5 min y a la tercera deja el stream y sigue con REST; 401/402/409 paran el stream sin bucle. En
+el `title` de la etiqueta se ven los mensajes/s y la hora del último dato.
+
+**Seguridad.** Las llaves salen de las variables de entorno o de SSM `/eslabon/lab/alpaca/*` (perfil `default`) y solo
+viven en el proceso del relay; el navegador nunca las ve. Cualquier página abierta en el navegador podría intentar un
+WebSocket a localhost, así que el relay: escucha solo en 127.0.0.1; rechaza en el handshake (403) si el `Host` no es
+local (DNS rebinding) o si el `Origin` no es este front (127.0.0.1/localhost en 5180, o 5181 de `vite preview`); exige
+un **token aleatorio por arranque** en el primer mensaje (si no, cierra con 4401); y no acepta comandos (cualquier
+mensaje distinto de `ping` cierra con 4400; no existe código de órdenes). **Cómo llega el token:** el relay lo escribe
+en `data/vivo/relay.json` (fuera de git y fuera de `public/`, así nunca termina en `dist/`; se borra al salir) y el
+servidor de Vite lo entrega en `/__vivo/sesion` solo a su mismo origen (Host local, `Sec-Fetch-Site: same-origin`, sin
+`Origin` ajeno, sin caché). Elegí esto en vez de un archivo en `public/` (se copiaría a `dist/` y lo podría leer
+cualquier proceso que sirva esa carpeta) o de un proxy de Vite que inyecte el token (entonces cualquier página que
+llegue al proxy quedaría autenticada y solo nos protegería el `Origin`): así hay dos defensas independientes, `Origin`
+y token, y el token nunca está en el bundle ni en la URL.
+
+**Horario (plan gratis, IEX).** Preapertura 8:00-9:30 ET (**6:00-7:30 CDMX**), regular 9:30-16:00 ET (**7:30-14:00
+CDMX**), poscierre 16:00-17:00 ET (**14:00-15:00 CDMX**), lunes a viernes. Fuera de eso no hay datos y el tablero queda
+al cierre. La vela del día se dibuja con la sesión regular; en preapertura solo cambia el precio.
+
+**Límites.** IEX es una sola bolsa (≈4 % del volumen): el precio es indicativo (en los tickers poco operados el último
+trade puede tener minutos) y el volumen no se compara con el diario (la vela en vivo va sin volumen). El cierre bueno
+es el oficial de la exportación nocturna. Los datos en vivo **no son datos del modelo**: no tocan bronze ni silver.
+
+**Cuadre (honesto).** El relay guarda el último precio IEX hasta las 16:00 ET y el cierre de la vela diaria IEX en
+`data/vivo/cierre_iex_<dia>.json` (fuera de git). Al día siguiente:
+`.venv\Scripts\python.exe scripts\vivo\cuadre_vivo.py --dia AAAA-MM-DD` compara contra el cierre oficial de silver
+por ticker (`--snapshot` lo arma con un snapshot REST si el relay no corrió). 2026-10-23: 72 tickers, 98.6 % a
+< 0.1 %, mediana 0.019 %, máximo 0.13 % (ARTY).
+
+**Términos.** Uso personal y no profesional: no compartir la pantalla en vivo, no publicar el tablero, no redistribuir
+ni guardar el stream (acuerdos de NYSE/Nasdaq que publica el proveedor; ver `docs/investigacion/20-datos-en-vivo-gratis.md`).
+
+**Pruebas.** `tests/vivo/` (relay contra un servidor falso: Origin, Host y token inválidos, sin comandos, 405, 406,
+402, reconexión con backoff, lotes, cola acotada, snapshots) y `src/vivo/*.test.*` (sin relay = idéntico al cierre,
+etiqueta visible, nada simulado mezclado, sin órdenes, middleware de sesión). Pruebas cortas contra el servicio real:
+`.venv\Scripts\python.exe scripts\vivo\pruebas_alpaca.py` (solo lectura, no imprime llaves).
 
 ## Datos simulados: `ClienteSimulado` y `ClienteApi`
 

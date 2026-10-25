@@ -141,6 +141,15 @@ a { color: var(--azul); }
 .cinta button.activo b { color: var(--cian); text-shadow: 0 0 10px rgba(56, 232, 208, 0.6); }
 .cinta .etq-cinta { position: absolute; left: 0; top: 0; bottom: 0; z-index: 2; display: flex; align-items: center; padding: 0 0.8rem;
   background: linear-gradient(90deg, #060a12 85%, rgba(6, 10, 18, 0)); color: var(--ambar); font-size: 0.7rem; letter-spacing: 0.2em; padding-right: 2rem; }
+/* Modo en vivo (relay IEX, D-033): marca discreta; sin relay o con el mercado cerrado no se aplica nada de esto. */
+.cinta .etq-cinta.vivo { color: var(--cian); letter-spacing: 0.12em; }
+.cinta.en-vivo .pista { padding-left: 24rem; }
+.cinta button.vivo span:first-of-type { color: var(--fuerte); border-bottom: 1px dotted rgba(56, 232, 208, 0.55); }
+.cinta .prueba-vivo { display: inline-flex; gap: 0.5rem; align-items: baseline; padding: 0.5rem 1.1rem; border-right: 1px solid var(--linea-2); color: var(--ambar); }
+.cinta .prueba-vivo b { color: var(--ambar); letter-spacing: 0.04em; }
+.chip.vivo { color: var(--cian); border-color: rgba(56, 232, 208, 0.4); text-transform: none; letter-spacing: 0.06em; }
+.luz-vivo { display: inline-block; width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--cian); box-shadow: 0 0 8px var(--cian); animation: respira 2.4s ease-in-out infinite; }
+.num.vivo { border-bottom: 1px dotted rgba(56, 232, 208, 0.55); }
 
 /* ---------- cuerpo: navegación, principal, aula ---------- */
 .cuerpo { display: grid; grid-template-columns: 15rem 1fr auto; min-height: 0; }

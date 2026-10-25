@@ -14,6 +14,7 @@ import { citasMapa, EscalaColor, MapaCalorCuerpo, SelectorHorizonte, TOPE_HORIZO
 import { citasQueMovio, eventosDeHoy, TarjetaEvento } from './QueMovio';
 import { RiesgoCompacto } from './RiesgoCompacto';
 import { ListaVigilancia, useListaVigilancia, useSeries } from './Vigilancia';
+import { datoVivo, EtiquetaVivo, useVivo } from '../vivo/contextoVivo';
 
 /** Orden en que rota el Aula guía cuando Kike no está interactuando. */
 const ROTACION = ['muro', 'mapa', 'ficha', 'quemovio', 'grafo', 'riesgo', 'vigilancia'] as const;
@@ -172,6 +173,8 @@ export function Muro({ salir, reloj, metaDatos = null, irABitacora, vueltaNotas 
     setFoco(id);
   };
   const inst = u.datos?.instrumentos.find((i) => i.ticker === ticker);
+  const vivo = useVivo();
+  const instVivo = datoVivo(vivo, u.datos, inst);
   const evento = ev.datos?.eventos.find((x) => x.id === eventoId) ?? null;
 
   return (
@@ -184,7 +187,7 @@ export function Muro({ salir, reloj, metaDatos = null, irABitacora, vueltaNotas 
         <span className="chip neutro">modo paper</span>
         {inst && (
           <span className="fuerte" style={{ letterSpacing: '0.08em' }}>
-            <span className="cian">{ticker}</span> {nivel(inst.precio, u.datos?.unidadPrecio)} <span className={claseSigno(inst.variacionPct)}>{varPct(inst.variacionPct)}</span>
+            <span className="cian">{ticker}</span> {nivel(instVivo ? instVivo.precio : inst.precio, u.datos?.unidadPrecio)} <span className={claseSigno(instVivo ? instVivo.variacionPct : inst.variacionPct)}>{varPct(instVivo ? instVivo.variacionPct : inst.variacionPct)}</span>
           </span>
         )}
         <span className="espacio" />
@@ -201,7 +204,7 @@ export function Muro({ salir, reloj, metaDatos = null, irABitacora, vueltaNotas 
               <Caja titulo="Mapa de calor · núcleo" extra={<><ChipSimulado meta={uu.meta} /><SelectorHorizonte u={uu} valor={horizonte} cambiar={setHorizonte} /><EscalaColor tope={TOPE_HORIZONTE[horizonte]} /></>} sinRelleno clase={foco === 'mapa' ? 'enfocada' : ''} alEnfocar={enfocar('mapa')}>
                 <Zona id="mapa"><MapaMuro u={uu} horizonte={horizonte} /></Zona>
               </Caja>
-              <Caja titulo="Vigilancia" extra={<ChipSimulado meta={uu.meta} />} clase={foco === 'vigilancia' ? 'enfocada' : ''} alEnfocar={enfocar('vigilancia')}>
+              <Caja titulo="Vigilancia" extra={<><ChipSimulado meta={uu.meta} /><EtiquetaVivo u={uu} /></>} clase={foco === 'vigilancia' ? 'enfocada' : ''} alEnfocar={enfocar('vigilancia')}>
                 <Zona id="vigilancia"><VigilanciaMuro u={uu} /></Zona>
               </Caja>
             </div>

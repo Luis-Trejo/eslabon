@@ -12,6 +12,7 @@ import {
   type ChartOptions,
   type DeepPartial,
   type IChartApi,
+  type ISeriesApi,
   type SeriesMarker,
   type Time,
 } from 'lightweight-charts';
@@ -97,6 +98,8 @@ export interface PropsRica {
   /** Medias que se pintan (sesiones). */
   medias?: number[];
   clase?: string;
+  /** Vela del día en vivo (IEX), posterior a la última vela de cierre; null = gráfica exactamente al cierre. */
+  vivo?: Vela | null;
 }
 
 const COLOR_MEDIA: Record<number, string> = { 20: COLOR.ma20, 50: COLOR.ma50, 200: COLOR.ma200 };
@@ -105,11 +108,15 @@ const COLOR_MEDIA: Record<number, string> = { 20: COLOR.ma20, 50: COLOR.ma50, 20
  * Gráfica rica estándar de trading: velas + volumen + medias móviles + marcadores de señales/decisiones del modelo,
  * y un segundo panel con la fuerza relativa contra SPY y contra el ETF de su capa (base 100). Un eje por panel.
  */
-export function GraficaRica({ ticker, velas, unidad, marcas = [], spy, etf, medias = [20, 50, 200], clase = '' }: PropsRica) {
+export function GraficaRica({ ticker, velas, unidad, marcas = [], spy, etf, medias = [20, 50, 200], clase = '', vivo = null }: PropsRica) {
+  const serieVelas = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const conVivo = useRef(false);
   const ref = useGrafica(
     (chart) => {
       const s = chart.addSeries(CandlestickSeries, { upColor: COLOR.sube, downColor: COLOR.baja, borderVisible: false, wickUpColor: COLOR.sube, wickDownColor: COLOR.baja, title: ticker });
       s.setData(velas.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c })));
+      serieVelas.current = s;
+      conVivo.current = false;
       const cierres = velas.map((v) => v.c);
       for (const n of medias) {
         const m = sma(cierres, n);
@@ -158,6 +165,20 @@ export function GraficaRica({ ticker, velas, unidad, marcas = [], spy, etf, medi
     },
     [ticker, velas, unidad, marcas, spy, etf, medias.join(',')],
   );
+  // La vela del día en vivo se actualiza sobre la serie existente (sin reconstruir la gráfica cada medio segundo).
+  // Sin vivo (relay apagado o mercado cerrado) se restauran exactamente las velas de cierre.
+  useEffect(() => {
+    const s = serieVelas.current;
+    if (!s) return;
+    const ultima = velas[velas.length - 1]?.t;
+    if (vivo && (!ultima || vivo.t > ultima)) {
+      s.update({ time: vivo.t, open: vivo.o, high: vivo.h, low: vivo.l, close: vivo.c });
+      conVivo.current = true;
+    } else if (conVivo.current) {
+      s.setData(velas.map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c })));
+      conVivo.current = false;
+    }
+  }, [vivo?.t, vivo?.o, vivo?.h, vivo?.l, vivo?.c, velas, ticker, unidad, marcas, spy, etf]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={ref} className={`grafica ${clase}`} role="img" aria-label={`Gráfica de ${ticker}: velas, volumen, medias, señales y fuerza relativa`} />;
 }
 
