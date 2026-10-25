@@ -82,7 +82,12 @@ export class ClienteSimulado implements ClienteEslabon {
   private readonly cache = new Map<string, Promise<unknown>>();
   private killLocal: EstadoKillSwitch | null = null;
 
-  constructor(lector?: LectorJson, private readonly almacen: Storage | null = globalThis.localStorage ?? null) {
+  constructor(
+    lector?: LectorJson,
+    private readonly almacen: Storage | null = globalThis.localStorage ?? null,
+    /** Aviso visible (p. ej. por qué se cayó al simulado). */
+    readonly aviso?: string,
+  ) {
     this.leer = lector ?? lectorFetch(`${import.meta.env?.BASE_URL ?? '/'}mock`.replace('//', '/'));
     try {
       const guardado = this.almacen?.getItem(CLAVE_KILL);

@@ -42,7 +42,13 @@ export interface Instrumento {
   rol?: 'control' | 'operable' | 'observado';
   /** ETF contra el que se mide la fuerza relativa de su capa (SMH para chips, XLU para energía…). */
   etfReferencia?: string | null;
+  /** Variación en % por horizonte (sesiones: 1d=1, 1s=5, 1m=21, 3m=63, 12m=252). Solo con datos reales. */
+  variaciones?: Partial<Record<Horizonte, number | null>> | null;
+  /** Última sesión con dato del ticker (AAAA-MM-DD); puede ser anterior a `Universo.sesion`. */
+  ultimaSesion?: string | null;
 }
+
+export type Horizonte = '1d' | '1s' | '1m' | '3m' | '12m';
 
 export interface Universo extends ConMeta {
   sesion: string; // AAAA-MM-DD de la última sesión
@@ -336,4 +342,58 @@ export interface EventoMercado {
 export interface EventosDia extends ConMeta {
   sesion: string;
   eventos: EventoMercado[];
+}
+
+/** Serie macro (FRED) con su último valor publicado. */
+export interface SerieMacro {
+  id: string;
+  nombre: string;
+  unidad: string;
+  valor: number | null;
+  fecha: string | null;
+  previo: number | null;
+  fechaPrevio: string | null;
+}
+
+export interface Macro extends ConMeta {
+  series: SerieMacro[];
+}
+
+export type EstadoCuadre = 'ok' | 'aviso' | 'falla';
+
+/**
+ * `datos/meta.json`: lo escribe `scripts/front/exportar.py` al final de cada exportación (el front lo vigila para
+ * recargar cuando cambia la fecha de corte). Datos de CIERRE DIARIO, no tiempo real.
+ */
+export interface MetaExportacion {
+  version: number;
+  /** Última sesión exportada (AAAA-MM-DD, cierre). */
+  fechaCorte: string;
+  /** Hora de la exportación (ISO con zona, CDMX). */
+  exportado: string;
+  tipo: 'cierre_diario';
+  nota: string;
+  ventana: { desde: string; hasta: string; sesiones: number; anios: number };
+  tickers: { universo: number; conVelas: number };
+  fuentes: { tabla: string; fuente: string; uso: string }[];
+  cuadres: {
+    estado: EstadoCuadre;
+    criticos: string[];
+    avisos: string[];
+    /** Cierres crudos de las dos fuentes de precios en la última sesión. */
+    cruceFuentes: {
+      sesion: string;
+      filas: number;
+      coincidenPct: number | null;
+      tolerancia: string;
+      difMaxPct: number | null;
+      difMaxTicker: string | null;
+      estado: EstadoCuadre;
+    };
+    tickersUltimaSesion: { esperados: number; conDato: number; faltan: string[]; estado: EstadoCuadre };
+    barrasDudosas: { enSilver: number; exportadas: string[]; estado: EstadoCuadre };
+    [otro: string]: unknown;
+  };
+  athena?: { consultas: number; bytesEscaneados: number; usdAprox: number };
+  archivos: string[];
 }
