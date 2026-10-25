@@ -50,7 +50,7 @@ export function citasQueMovio(ev: EventosDia, e: EventoMercado | null) {
     { etiqueta: 'Eventos del día', valor: String(hoy.length), origen: `${ev.meta.origen} · eventos[] con sesion = ${ev.sesion} (INVENTADOS)` },
     ...(e
       ? [
-          { etiqueta: `Reacción de ${e.ticker}`, valor: varPct(e.reacciones.find((r) => r.ticker === e.ticker)?.variacionPct), origen: `mock/velas/${e.ticker}.json · cierre ${e.sesion} vs previo` },
+          { etiqueta: `Reacción de ${e.ticker}`, valor: varPct(e.reacciones.find((r) => r.ticker === e.ticker)?.variacionPct), origen: `${ev.meta.origen} · ${e.id}.reacciones (SIMULADO)` },
           { etiqueta: 'Empresas que reaccionaron', valor: String(e.reacciones.length - 1), origen: `${ev.meta.origen} · ${e.id}.reacciones (aristas de investigacion/12 + misma capa)` },
           { etiqueta: 'Rezagados (|var| < 0.8 %)', valor: e.rezagados.map((r) => r.ticker).join(', ') || 'ninguno', origen: `${ev.meta.origen} · ${e.id}.rezagados` },
         ]

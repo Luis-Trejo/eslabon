@@ -91,6 +91,16 @@ a { color: var(--azul); }
   padding: 0.42rem 0.6rem;
   text-shadow: 0 0 12px rgba(245, 181, 68, 0.45);
 }
+/* Con precios reales: franja cian (lo real) que sigue diciendo qué es simulado. */
+.banner-simulado.banner-real {
+  background: repeating-linear-gradient(135deg, rgba(56, 232, 208, 0.10) 0 0.9rem, rgba(56, 232, 208, 0.04) 0.9rem 1.8rem);
+  color: var(--cian); border-bottom-color: rgba(56, 232, 208, 0.35); letter-spacing: 0.16em;
+  text-shadow: 0 0 12px rgba(56, 232, 208, 0.35);
+}
+.banner-simulado .aviso-fuente { letter-spacing: 0.06em; font-weight: 400; color: var(--fuerte); }
+.frescura { display: inline-flex; gap: 0.4rem; }
+.macro-mini { display: inline-flex; gap: 0.9rem; color: var(--seg); letter-spacing: 0.04em; }
+.macro-mini small { color: var(--tenue); font-size: 0.7rem; letter-spacing: 0.12em; margin-right: 0.15rem; }
 
 /* ---------- barra superior ---------- */
 .barra-sup {

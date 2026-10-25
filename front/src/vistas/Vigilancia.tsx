@@ -90,8 +90,8 @@ function Vista({ u }: { u: Universo }) {
     .filter((x) => x.r && (x.r.posicion > 0.95 || x.r.posicion < 0.05));
   useCitas([
     { etiqueta: 'Tickers vigilados', valor: String(lista.length), origen: `localStorage · ${CLAVE_VIGILANCIA}` },
-    { etiqueta: 'En extremo de 52 semanas', valor: extremos.map((x) => x.t).join(', ') || 'ninguno', origen: 'mock/velas/*.json · rango52 (posición > 95 % o < 5 %)' },
-    { etiqueta: 'Mini-gráfica', valor: 'últimas 60 sesiones', origen: 'mock/velas/*.json · cierres (SINTÉTICOS, índice base 100)' },
+    { etiqueta: 'En extremo de 52 semanas', valor: extremos.map((x) => x.t).join(', ') || 'ninguno', origen: `${u.meta.origen} · velas · rango52 (posición > 95 % o < 5 %)` },
+    { etiqueta: 'Mini-gráfica', valor: 'últimas 60 sesiones', origen: u.meta.simulado ? 'mock/velas/*.json · cierres (SINTÉTICOS, índice base 100)' : `datos/velas/*.json · cierres REALES en USD al ${u.sesion}` },
   ]);
   return (
     <>

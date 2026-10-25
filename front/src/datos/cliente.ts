@@ -6,7 +6,9 @@ import type {
   Grafo,
   EventosDia,
   Laboratorio,
+  Macro,
   MercadoCapas,
+  MetaExportacion,
   Portafolio,
   ResultadoConocimiento,
   Senales,
@@ -22,8 +24,15 @@ import type {
  * cancelar órdenes: el candado de dinero real vive fuera del front (§7) y una prueba lo verifica.
  */
 export interface ClienteEslabon {
-  /** 'simulado' (mocks locales) o 'api' (AWS). */
-  readonly fuente: 'simulado' | 'api';
+  /** 'simulado' (mocks locales), 'archivos' (instantáneas reales de `public/datos/`) o 'api' (AWS). */
+  readonly fuente: 'simulado' | 'archivos' | 'api';
+  /** Aviso visible para la UI (p. ej. "no hay datos reales exportados; se muestra el simulado"). */
+  readonly aviso?: string;
+
+  /** Metadatos de la exportación (fecha de corte, cuadres). Solo clientes con datos reales; siempre sin caché. */
+  exportacion?(): Promise<MetaExportacion>;
+  /** Series macro vigentes (FRED). Solo clientes con datos reales. */
+  macro?(): Promise<Macro>;
 
   universo(): Promise<Universo>;
   velas(ticker: string): Promise<SerieVelas>;

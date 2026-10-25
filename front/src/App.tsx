@@ -2,7 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } 
 import { Aula } from './aula/Aula';
 import { BitacoraRapida } from './bitacora/BitacoraRapida';
 import { Cinta } from './componentes/Cinta';
-import { Navegacion, PanelActivo, useCliente, useTicker } from './contexto';
+import { Banner, ChipFuente, Frescura, MacroMini, useExportacion } from './componentes/EstadoDatos';
+import { Navegacion, PanelActivo, useTicker } from './contexto';
 import Senales from './paneles/Senales';
 import Riesgo from './paneles/Riesgo';
 import Laboratorio from './paneles/Laboratorio';
@@ -69,7 +70,6 @@ function Reloj() {
 }
 
 export default function App({ panelInicial = 'mercado' }: { panelInicial?: string }) {
-  const cliente = useCliente();
   const [ticker, setTicker] = useTicker();
   const [activo, setActivo] = useState(() => {
     const { panel, ticker: t } = leerHash(typeof location !== 'undefined' ? location.hash : '');
@@ -80,6 +80,7 @@ export default function App({ panelInicial = 'mercado' }: { panelInicial?: strin
   const [aulaAbierta, setAulaAbierta] = useState(true);
   const [vueltaNotas, setVueltaNotas] = useState(0);
   const enMuro = activo === MURO;
+  const metaDatos = useExportacion();
 
   useEffect(() => {
     if (typeof history === 'undefined') return;
@@ -129,7 +130,7 @@ export default function App({ panelInicial = 'mercado' }: { panelInicial?: strin
     return (
       <Navegacion.Provider value={navegar}>
         <Suspense fallback={<div className="cargando">cargando muro…</div>}>
-          <MuroPerezoso salir={salirMuro} reloj={<Reloj />} fuente={cliente.fuente} irABitacora={enIframe() ? undefined : () => ir('bitacora')} vueltaNotas={vueltaNotas} />
+          <MuroPerezoso salir={salirMuro} reloj={<Reloj />} metaDatos={metaDatos} irABitacora={enIframe() ? undefined : () => ir('bitacora')} vueltaNotas={vueltaNotas} />
         </Suspense>
         {modal}
       </Navegacion.Provider>
@@ -143,15 +144,15 @@ export default function App({ panelInicial = 'mercado' }: { panelInicial?: strin
   return (
     <Navegacion.Provider value={navegar}>
       <div className="app">
-        <div className="banner-simulado" role="status">
-          ◆ DATOS SIMULADOS · paper · sin dinero real ◆
-        </div>
+        <Banner meta={metaDatos} />
         <div className="barra-sup">
           <span className="marca">ESLABÓN<small>centro de mando · local</small></span>
-          <span className={`chip ${cliente.fuente === 'simulado' ? 'simulado' : 'neutro'}`}>fuente: {cliente.fuente === 'simulado' ? 'ClienteSimulado (mock/)' : 'ClienteApi'}</span>
+          <ChipFuente />
+          <Frescura meta={metaDatos} />
           <span className="chip neutro">modo paper</span>
           <span className="chip cian">activo: {ticker}</span>
           <span className="espacio" />
+          <MacroMini />
           <span className="teclas">1-9 · 0 · L O C B vistas · M muro · A aula</span>
           <Reloj />
         </div>
