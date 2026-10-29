@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/Dev/radar-mercados/scripts/estado/arranque.ps1 -Modo contexto",
+            "timeout": 20,
+            "statusMessage": "Leyendo el estado de Eslabon..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/Dev/radar-mercados/scripts/estado/recordatorio-cierre.ps1",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

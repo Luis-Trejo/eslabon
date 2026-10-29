@@ -34,6 +34,12 @@
   silver), **lunes 2026-10-26 6:00-15:00 CDMX primera prueba en vivo real**, martes `scripts/vivo/cuadre_vivo.py`;
   después, JARVIS integra el tablero al HUD (D-033).
 
+- **2026-10-29:** tareas programadas registradas (`Eslabon\VivoMercado` 05:55 y `Eslabon\ActualizarFront` 21:30, L-V);
+  tablero con cierres al 2026-10-28. Tiingo daba 403 desde el 26 por el **acento del User-Agent** (L-027), corregido
+  en código; recuperación 26-28 desde la PC en curso (`scripts/tiingo_local.py`). **Kike aplica `tfplan-ua`**
+  (0/8/0: UA corregido en Lambdas + columnas tipo/campo de `barras_dudosas`). Archivos de Codex (`AGENTS.md`, `.codex/`)
+  versionados, con prueba de espejo.
+
 ## Próximo paso
 
 F01 **cerrada: no pasa** (L-019, `docs/hipotesis/F01-resultado.md`); van 2 familias (sin tope desde D-029; todo intento cuenta). Ritmo

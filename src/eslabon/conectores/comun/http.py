@@ -21,7 +21,8 @@ from typing import Callable, Mapping, Protocol
 
 log = logging.getLogger("eslabon.http")
 
-VERSION_UA = "eslabon/0.2.0 (uso personal; investigación)"
+# Solo ASCII: un acento en el encabezado hizo que Cloudflare de Tiingo respondiera 403 desde 2026-10-26 (L-027).
+VERSION_UA = "eslabon/0.2.1 (uso personal; investigacion)"
 TIMEOUT_S = 30
 MARGEN_S = 10.0  # tiempo que se reserva para guardar avance y manifiestos
 
