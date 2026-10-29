@@ -36,8 +36,10 @@
 
 - **2026-10-29:** tareas programadas registradas (`Eslabon\VivoMercado` 05:55 y `Eslabon\ActualizarFront` 21:30, L-V);
   tablero con cierres al 2026-10-28. Tiingo daba 403 desde el 26 por el **acento del User-Agent** (L-027), corregido
-  en código; recuperación 26-28 desde la PC en curso (`scripts/tiingo_local.py`). **Kike aplica `tfplan-ua`**
-  (0/8/0: UA corregido en Lambdas + columnas tipo/campo de `barras_dudosas`). Archivos de Codex (`AGENTS.md`, `.codex/`)
+  en código; ✔ Tiingo 26-28 recuperado desde la PC (72/72; Alpaca=Tiingo 100 % los 3 días);
+  tablero re-exportado. Silver fallaba desde el 24 por subir C-007 antes del código (L-028): en S3 hay versión temporal
+  SIN C-007. **Kike aplica `tfplan-ua`** (0/8/0) → luego subir `config/correcciones_precios.json` completo a
+  `silver/_config/` y reconstruir silver. Archivos de Codex (`AGENTS.md`, `.codex/`)
   versionados, con prueba de espejo.
 
 ## Próximo paso
