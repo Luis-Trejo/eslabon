@@ -108,6 +108,68 @@ variable "horario_fred" {
   default     = "cron(15 18 ? * MON-FRI *)"
 }
 
+variable "estado_programacion_sec" {
+  description = "ENABLED o DISABLED para la programación diaria de SEC. DISABLED hasta correr la carga histórica y sus cuadres."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.estado_programacion_sec)
+    error_message = "Debe ser ENABLED o DISABLED."
+  }
+}
+
+variable "estado_backfill_sec" {
+  description = "ENABLED solo mientras corre la carga histórica de SEC (una tanda cada 20 min, ~6 h); luego DISABLED."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.estado_backfill_sec)
+    error_message = "Debe ser ENABLED o DISABLED."
+  }
+}
+
+variable "horario_sec" {
+  description = "Cron de Scheduler (America/New_York) del conector de SEC: EDGAR recibe hasta las 22:00 ET; silver lo toma al día siguiente."
+  type        = string
+  default     = "cron(30 22 ? * MON-FRI *)"
+}
+
+variable "estado_programacion_banxico" {
+  description = "ENABLED o DISABLED para la programación diaria de Banxico."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.estado_programacion_banxico)
+    error_message = "Debe ser ENABLED o DISABLED."
+  }
+}
+
+variable "horario_banxico" {
+  description = "Cron de Scheduler (America/New_York) del conector de Banxico: el FIX sale desde las 12:00 CDMX; antes de silver (21:00)."
+  type        = string
+  default     = "cron(20 18 ? * MON-FRI *)"
+}
+
+variable "estado_programacion_openfigi" {
+  description = "ENABLED o DISABLED para la programación semanal de OpenFIGI."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.estado_programacion_openfigi)
+    error_message = "Debe ser ENABLED o DISABLED."
+  }
+}
+
+variable "horario_openfigi" {
+  description = "Cron de Scheduler (America/New_York) del conector de OpenFIGI: lunes, antes de silver (21:00)."
+  type        = string
+  default     = "cron(25 18 ? * MON *)"
+}
+
 variable "capa_awssdkpandas_arn" {
   description = "Capa administrada AWS SDK for pandas (pandas, numpy, pyarrow) para Python 3.12 arm64. Versión 31 = 3.17.1 (2026-08-03), verificada el 2026-10-22."
   type        = string

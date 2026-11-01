@@ -399,3 +399,23 @@ def test_sin_tiempo_no_es_falla_del_item(bronze):
                        tiempo_restante=lambda: 1.0)
     with pytest.raises(SinTiempo):
         c.mapa_tickers()
+
+
+def test_tablas_de_glue_coinciden_con_el_esquema_de_silver():
+    """Si cambia un esquema, se cambia también athena.tf (Athena lee por nombre de columna)."""
+    import re
+    from pathlib import Path
+
+    from eslabon.silver.identidad import ESQUEMA_IDENTIDAD
+
+    tf = (Path(__file__).resolve().parents[2] / "infra" / "lab" / "athena.tf").read_text(encoding="utf-8")
+    nombres = lambda bloque: set(re.findall(r'nombre = "(\w+)"', bloque))  # noqa: E731
+    procedencia = {"ingested_at", "sha256_origen", "archivo_origen"}
+    pit = {"conocido_desde", "conocido_desde_fuente"}
+    partes = {"sec_filings": tf.split("sec_filings = {")[1].split("sec_hechos_xbrl = {")[0],
+              "sec_hechos_xbrl": tf.split("sec_hechos_xbrl = {")[1].split("sec_form4 = {")[0],
+              "sec_form4": tf.split("sec_form4 = {")[1].split('resource "aws_glue_catalog_table" "sec"')[0]}
+    for tabla, bloque in partes.items():
+        assert nombres(bloque) | procedencia | pit == set(sil.TABLAS[tabla].names), tabla
+    bloque = tf.split('resource "aws_glue_catalog_table" "identidad_valores"')[1]
+    assert nombres(bloque) | procedencia == set(ESQUEMA_IDENTIDAD.names)

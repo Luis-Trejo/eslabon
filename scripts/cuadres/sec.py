@@ -67,7 +67,7 @@ LEFT JOIN eslabon.sec_filings f ON f.ticker = h.ticker AND f.accn = h.accn
 
 SQL_HORAS = """
 SELECT date_diff('minute', aceptacion_oficial,
-                 from_iso8601_timestamp(aceptacion_json_crudo)) AS minutos, count(*) AS filings
+                 CAST(from_iso8601_timestamp(aceptacion_json_crudo) AS timestamp)) AS minutos, count(*) AS filings
 FROM eslabon.sec_filings
 WHERE aceptacion_oficial IS NOT NULL AND aceptacion_json_crudo IS NOT NULL AND aceptacion_json_crudo <> ''
 GROUP BY 1 ORDER BY 2 DESC

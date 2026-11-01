@@ -1,5 +1,5 @@
-# Etapa 1 — Lambdas de datos: conectores de Alpaca, Tiingo y FRED (bronze) y transformador a silver.
-# Código: src/eslabon/conectores/{comun,alpaca,tiingo,fred}/ y src/eslabon/silver/. Ver infra/README.md, "Etapa 1".
+# Etapa 1 — Lambdas de datos: conectores de Alpaca, Tiingo, FRED, SEC, Banxico y OpenFIGI (bronze) y transformador a silver.
+# Código: src/eslabon/conectores/{comun,alpaca,tiingo,fred,sec,banxico,openfigi}/ y src/eslabon/silver/. Ver infra/README.md.
 #
 # Empaquetado (medido el 2026-10-22):
 # - Código: un zip de src/ SIN backtest/estrategias/riesgo/validacion/datos/taiwan (~0.1 MB). Los conectores solo
@@ -34,10 +34,35 @@ locals {
 
   # Series de FRED (config/fred_series.json): el conector las recibe en ESLABON_FRED_SERIES y la tabla de Glue
   # macro_diaria las usa como enum de partition projection. Cambiar la lista pasa por un plan revisado.
-  fred_cfg       = jsondecode(file("${path.module}/../../config/fred_series.json"))
-  fred_series    = [for s in local.fred_cfg.series : s.id]
-  fred_compacto  = jsonencode({ version = local.fred_cfg.version, series = local.fred_series })
-  conectores_ssm = { alpaca = local.ssm_alpaca, tiingo = local.ssm_tiingo, fred = local.ssm_fred }
+  fred_cfg      = jsondecode(file("${path.module}/../../config/fred_series.json"))
+  fred_series   = [for s in local.fred_cfg.series : s.id]
+  fred_compacto = jsonencode({ version = local.fred_cfg.version, series = local.fred_series })
+  ssm_banxico = [
+    "arn:${local.particion}:ssm:${local.region}:${local.cuenta}:parameter${local.ssm_prefijo}/banxico/token",
+  ]
+  ssm_openfigi = [
+    "arn:${local.particion}:ssm:${local.region}:${local.cuenta}:parameter${local.ssm_prefijo}/openfigi/api_key",
+  ]
+  # SEC no usa llave: su lista vacía deja el rol sin permisos de SSM ni de KMS.
+  conectores_ssm = {
+    alpaca   = local.ssm_alpaca
+    tiingo   = local.ssm_tiingo
+    fred     = local.ssm_fred
+    sec      = []
+    banxico  = local.ssm_banxico
+    openfigi = local.ssm_openfigi
+  }
+
+  # SEC: User-Agent exacto y tope de tasa de config/sec.json (D-026); solo las acciones del núcleo P0 (los ETFs no aplican).
+  sec_cfg      = jsondecode(file("${path.module}/../../config/sec.json"))
+  sec_compacto = jsonencode({ user_agent = local.sec_cfg.user_agent, peticiones_por_segundo = local.sec_cfg.peticiones_por_segundo })
+  nucleo_p0    = [for x in local.universo_cfg.grupos["nucleo_p0"] : upper(x.ticker)]
+  sec_tickers = jsonencode({
+    version         = local.universo_cfg.version
+    historico_desde = local.universo_cfg.historico_desde
+    tickers         = local.nucleo_p0
+  })
+  banxico_series = ["SF43718", "SF60653"] # src/eslabon/conectores/banxico/conector.py (SERIES)
 
   etapa1 = {
     alpaca = {
@@ -83,9 +108,50 @@ locals {
         ESLABON_FRED_SERIES   = local.fred_compacto
       }
     }
+    sec = {
+      nombre      = "${local.prefijo}-sec-conector"
+      descripcion = "SEC EDGAR: submissions, encabezados, Form 4 y companyfacts a bronze (2 peticiones/s, sin llave)."
+      handler     = "eslabon.conectores.sec.handler.handler"
+      memoria     = 512 # companyfacts pesa hasta ~5 MB de JSON (MSFT, 2026-11-01)
+      timeout     = 900
+      flujo       = "sec"
+      capas       = []
+      entorno = {
+        ESLABON_BUCKET_BRONZE = aws_s3_bucket.bronze.bucket
+        ESLABON_SEC_CONFIG    = local.sec_compacto
+        ESLABON_SEC_TICKERS   = local.sec_tickers
+      }
+    }
+    banxico = {
+      nombre      = "${local.prefijo}-banxico-conector"
+      descripcion = "Banxico SIE: FIX (SF43718) y para pagos (SF60653) a bronze; token en encabezado Bmx-Token."
+      handler     = "eslabon.conectores.banxico.handler.handler"
+      memoria     = 256
+      timeout     = 300
+      flujo       = "macro-banxico"
+      capas       = []
+      entorno = {
+        ESLABON_BUCKET_BRONZE = aws_s3_bucket.bronze.bucket
+        ESLABON_SSM_PREFIJO   = local.ssm_prefijo
+      }
+    }
+    openfigi = {
+      nombre      = "${local.prefijo}-openfigi-conector"
+      descripcion = "OpenFIGI: foto semanal de ticker a FIGI y ShareClassFIGI a bronze (detecta cambios de identidad, L-024)."
+      handler     = "eslabon.conectores.openfigi.handler.handler"
+      memoria     = 256
+      timeout     = 300
+      flujo       = "identidad"
+      capas       = []
+      entorno = {
+        ESLABON_BUCKET_BRONZE = aws_s3_bucket.bronze.bucket
+        ESLABON_SSM_PREFIJO   = local.ssm_prefijo
+        ESLABON_UNIVERSO      = local.universo_compacto
+      }
+    }
     silver = {
       nombre      = "${local.prefijo}-silver-transformador"
-      descripcion = "Bronze -> silver Parquet (barras diarias, acciones corporativas, macro_diaria) con calendario XNYS."
+      descripcion = "Bronze -> silver Parquet (barras, acciones corporativas, macro_diaria, sec_*, identidad_valores)."
       handler     = "eslabon.silver.handler.handler"
       memoria     = 1024
       timeout     = 900
@@ -183,29 +249,35 @@ data "aws_iam_policy_document" "conector" {
     resources = [aws_s3_bucket.bronze.arn]
   }
 
-  # Credenciales: SOLO sus parámetros SecureString (los crea Kike; Terraform no conoce los valores).
-  statement {
-    sid       = "LeeSusParametros"
-    actions   = ["ssm:GetParameters", "ssm:GetParameter"]
-    resources = each.value
+  # Credenciales: SOLO sus parámetros SecureString (los crea Kike; Terraform no conoce los valores). SEC no tiene.
+  dynamic "statement" {
+    for_each = length(each.value) > 0 ? [each.value] : []
+    content {
+      sid       = "LeeSusParametros"
+      actions   = ["ssm:GetParameters", "ssm:GetParameter"]
+      resources = statement.value
+    }
   }
 
   # SecureString con la llave administrada aws/ssm: descifrar solo vía SSM y solo esos parámetros.
-  statement {
-    sid       = "DescifraSoloViaSSM"
-    actions   = ["kms:Decrypt"]
-    resources = ["*"]
+  dynamic "statement" {
+    for_each = length(each.value) > 0 ? [each.value] : []
+    content {
+      sid       = "DescifraSoloViaSSM"
+      actions   = ["kms:Decrypt"]
+      resources = ["*"]
 
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["ssm.${local.region}.amazonaws.com"]
-    }
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["ssm.${local.region}.amazonaws.com"]
+      }
 
-    condition {
-      test     = "StringEquals"
-      variable = "kms:EncryptionContext:PARAMETER_ARN"
-      values   = each.value
+      condition {
+        test     = "StringEquals"
+        variable = "kms:EncryptionContext:PARAMETER_ARN"
+        values   = statement.value
+      }
     }
   }
 }
@@ -225,16 +297,12 @@ data "aws_iam_policy_document" "silver_transformador" {
   }
 
   statement {
-    sid     = "LeeBronzeDePreciosYMacro"
+    sid     = "LeeBronzeDeSusFuentes"
     actions = ["s3:GetObject"]
-    resources = [
-      "${aws_s3_bucket.bronze.arn}/bronze/alpaca/*",
-      "${aws_s3_bucket.bronze.arn}/bronze/tiingo/*",
-      "${aws_s3_bucket.bronze.arn}/bronze/fred/*",
-      "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/alpaca/*",
-      "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/tiingo/*",
-      "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/fred/*",
-    ]
+    resources = flatten([for f in ["alpaca", "tiingo", "fred", "sec", "banxico", "openfigi"] : [
+      "${aws_s3_bucket.bronze.arn}/bronze/${f}/*",
+      "${aws_s3_bucket.bronze.arn}/bronze/_manifiestos/${f}/*",
+    ]])
   }
 
   statement {

@@ -55,6 +55,34 @@ locals {
       entrada     = { modo = "diario", origen = "scheduler" }
       descripcion = "FRED diario: 9 series, ultimos 30 dias tal como se conocen hoy (vintage del dia), antes de silver."
     }
+    sec-diario = {
+      funcion     = "sec"
+      horario     = var.horario_sec
+      estado      = var.estado_programacion_sec
+      entrada     = { modo = "diario", origen = "scheduler" }
+      descripcion = "SEC diario: submissions del nucleo P0 y documentos nuevos de la ultima semana; despues de las 22:00 ET (cierre de EDGAR)."
+    }
+    sec-historico = {
+      funcion     = "sec"
+      horario     = "rate(20 minutes)"
+      estado      = var.estado_backfill_sec
+      entrada     = { modo = "historico", origen = "scheduler" }
+      descripcion = "Carga historica de SEC: una tanda de 15 min cada 20 min hasta completar (~6 h); apagar al terminar."
+    }
+    banxico-diario = {
+      funcion     = "banxico"
+      horario     = var.horario_banxico
+      estado      = var.estado_programacion_banxico
+      entrada     = { modo = "diario", origen = "scheduler" }
+      descripcion = "Banxico diario: FIX de los ultimos 10 dias tal como se conocen hoy, antes de silver."
+    }
+    openfigi-semanal = {
+      funcion     = "openfigi"
+      horario     = var.horario_openfigi
+      estado      = var.estado_programacion_openfigi
+      entrada     = { origen = "scheduler" }
+      descripcion = "OpenFIGI semanal: foto de los 72 tickers + GOOG, antes de silver."
+    }
     silver-diario = {
       funcion     = "silver"
       horario     = var.horario_silver

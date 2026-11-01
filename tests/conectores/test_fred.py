@@ -189,8 +189,8 @@ def test_silver_handler_corre_macro_y_precios(bronze, tmp_path, chico):
 
 def test_series_de_config_y_ventanas():
     version, ids = cf.cargar_series({})
-    assert version == "fred-v2" and ids == ["DGS2", "DGS10", "T10Y2Y", "DFII10", "DTWEXBGS", "BAMLH0A0HYM2",
-                                            "BAMLC0A0CM", "VIXCLS", "DFF", "NASDAQ100"]
+    assert version == "fred-v3" and ids == ["DGS2", "DGS10", "T10Y2Y", "DFII10", "DTWEXBGS", "BAMLH0A0HYM2",
+                                            "BAMLC0A0CM", "VIXCLS", "DFF", "NASDAQ100", "DEXMXUS"]
     assert cf.ventanas([]) == [["1776-07-04", "9999-12-31"]]
     assert cf.ventanas(["2020-01-02", "2020-03-01"]) == [["2020-01-02", "2020-02-29"], ["2020-03-01", "9999-12-31"]]
     assert ABIERTO == dt.date(9999, 12, 31)
