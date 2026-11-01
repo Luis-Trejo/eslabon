@@ -1,6 +1,6 @@
 {
-  "version": "fred-v2",
-  "fecha": "2026-10-24",
+  "version": "fred-v3",
+  "fecha": "2026-11-01",
   "descripcion": "Series macro diarias de FRED/ALFRED para Eslabón (tasas, curva, dólar, crédito, VIX). Las lee el conector eslabon-fred-conector (Terraform pasa los IDs en ESLABON_FRED_SERIES) y la tabla de Glue macro_diaria (partition projection por serie). Detalle, fuentes y fechas de verificación en docs/investigacion/17-fred.md.",
   "advertencias": [
     "Las series de ICE BofA (BAMLH0A0HYM2, BAMLC0A0CM) tienen copyright de ICE Data Indices: uso interno, no publicar ni pasar a terceros. Desde abril de 2026 FRED solo sirve 3 años de historia; la historia larga solo existe en vintages viejos de ALFRED (por eso se piden todos los vintages).",
@@ -17,6 +17,7 @@
     {"id": "BAMLC0A0CM", "nombre": "ICE BofA US Corporate (grado de inversión) OAS", "fuente": "ICE Data Indices", "unidades": "%", "revisiones_esperadas": "sí; historia recortada a 3 años desde abr-2026"},
     {"id": "VIXCLS", "nombre": "VIX al cierre", "fuente": "Cboe", "unidades": "índice", "revisiones_esperadas": "raras"},
     {"id": "DFF", "nombre": "Tasa efectiva de fondos federales", "fuente": "Fed H.15 (frecuencia diaria de 7 días: incluye fines de semana)", "unidades": "%", "revisiones_esperadas": "ocasionales"},
-    {"id": "NASDAQ100", "nombre": "Índice Nasdaq-100 al cierre (segunda fuente para cuadrar QQQ antes de 2016, D-032)", "fuente": "Nasdaq OMX Group (copyright: uso interno)", "unidades": "índice", "revisiones_esperadas": "raras"}
+    {"id": "NASDAQ100", "nombre": "Índice Nasdaq-100 al cierre (segunda fuente para cuadrar QQQ antes de 2016, D-032)", "fuente": "Nasdaq OMX Group (copyright: uso interno)", "unidades": "índice", "revisiones_esperadas": "raras"},
+    {"id": "DEXMXUS", "nombre": "Pesos por dólar (segunda referencia para cuadrar el FIX de Banxico)", "fuente": "Fed H.10, tasa de compra al mediodía en Nueva York (se publica semanal)", "unidades": "MXN por USD", "revisiones_esperadas": "ocasionales"}
   ]
 }

@@ -79,6 +79,8 @@ Para estandarizar (§4) se usan **solo** los 54 eventos de entrenamiento: media 
   + 10 h (invierno): parece convertido dos veces. Si se leyera ese campo como hora del Este, la recepción caería
   después de la apertura y **`t0` cambiaría en 128 de 129 meses** (se correría un día). Se usó el encabezado, que es
   la hora oficial que pide la enmienda; la otra lectura queda en la columna `t0_si_json_como_et` como referencia.
+  **Nota 2026-11-01 (L-029):** la SEC cambió ese campo; hoy da la hora UTC correcta (encabezado + 4 h o + 5 h) para los mismos
+  filings. `t0` no cambia porque se usó el encabezado; la columna de referencia describe el valor del 2026-10-23.
 
 ## Guía vigente
 

@@ -55,6 +55,8 @@ class SinTiempo(Exception):
 class ClienteHTTP(Protocol):
     def get(self, url: str, params: Mapping[str, str] | None, encabezados: Mapping[str, str]) -> Respuesta: ...
 
+    def post(self, url: str, cuerpo: bytes, encabezados: Mapping[str, str]) -> Respuesta: ...
+
 
 def url_con_params(url: str, params: Mapping[str, str] | None) -> str:
     if not params:
@@ -69,7 +71,14 @@ class ClienteUrllib:
         self.timeout = timeout
 
     def get(self, url, params, encabezados):
-        req = urllib.request.Request(url_con_params(url, params), headers={"User-Agent": VERSION_UA, **encabezados})
+        return self._abrir(urllib.request.Request(url_con_params(url, params),
+                                                  headers={"User-Agent": VERSION_UA, **encabezados}))
+
+    def post(self, url, cuerpo, encabezados):
+        return self._abrir(urllib.request.Request(url, data=cuerpo, method="POST",
+                                                  headers={"User-Agent": VERSION_UA, **encabezados}))
+
+    def _abrir(self, req):
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return Respuesta(resp.status, resp.read(), {k.lower(): v for k, v in resp.headers.items()})
@@ -131,8 +140,9 @@ def pedir(
     dormir: Dormir = time.sleep,
     tiempo_restante: TiempoRestante = None,
     timeout_s: float = TIMEOUT_S,
+    cuerpo: bytes | None = None,
 ) -> Respuesta:
-    """GET con límite de tasa y reintentos. Regresa la respuesta 200 o lanza ErrorHTTP/SinTiempo."""
+    """GET (o POST si viene `cuerpo`) con límite de tasa y reintentos. Regresa la respuesta 200 o lanza ErrorHTTP/SinTiempo."""
     intento = 0
     while True:
         if tiempo_restante is not None and tiempo_restante() < timeout_s + MARGEN_S:
@@ -140,7 +150,7 @@ def pedir(
         if limitador is not None:
             limitador.esperar_turno()
         try:
-            resp = cliente.get(url, params, encabezados)
+            resp = cliente.get(url, params, encabezados) if cuerpo is None else cliente.post(url, cuerpo, encabezados)
             if resp.status != 200:
                 raise ErrorHTTP(f"HTTP {resp.status}", resp.status, resp.cuerpo, _retry_after(resp.encabezados))
             return resp

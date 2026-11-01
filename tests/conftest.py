@@ -38,6 +38,10 @@ class ClienteFalso:
         self.llamadas.append((url, dict(params or {}), dict(encabezados)))
         return self.responder(url, dict(params or {}), dict(encabezados))
 
+    def post(self, url, cuerpo, encabezados):
+        self.llamadas.append((url, {"_cuerpo": cuerpo}, dict(encabezados)))
+        return self.responder(url, {"_cuerpo": cuerpo}, dict(encabezados))
+
 
 def json_resp(obj, status: int = 200, encabezados=None) -> Respuesta:
     return Respuesta(status, json.dumps(obj).encode("utf-8"), encabezados or {})

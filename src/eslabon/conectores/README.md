@@ -10,6 +10,9 @@ dato) ni ajustan precios (el ajuste por splits/dividendos es nuestro: `eslabon.d
 | `alpaca/` | Alpaca Market Data (`data.alpaca.markets`) | `alpaca/barras_1d`, `alpaca/barras_1min`, `alpaca/acciones_corporativas` | `eslabon-alpaca-conector` |
 | `tiingo/` | Tiingo EOD | `tiingo/precios_diarios` (crudo + `divCash`/`splitFactor`) | `eslabon-tiingo-conector` |
 | `fred/` | FRED/ALFRED (`api.stlouisfed.org/fred`) | `fred/vintages`, `fred/observaciones` (todos los vintages: point-in-time) | `eslabon-fred-conector` |
+| `sec/` | SEC EDGAR (`data.sec.gov`, `www.sec.gov/Archives`) | `sec/tickers`, `sec/submissions/<T>`, `sec/encabezados/<T>`, `sec/form4/<T>`, `sec/companyfacts/<T>` | `eslabon-sec-conector` |
+| `banxico/` | Banxico SIE-API | `banxico/fix` (SF43718 y SF60653) | `eslabon-banxico-conector` |
+| `openfigi/` | OpenFIGI v3 | `openfigi/mapeo` (72 tickers + control GOOG) | `eslabon-openfigi-conector` |
 | `comun/` | — | HTTP con límites, credenciales, observaciones, trabajos, universo, eventos | — |
 
 FRED es la excepción a "las llaves van en encabezados": exige el parámetro `api_key`. El conector lo agrega solo al
@@ -24,6 +27,7 @@ bronze/_manifiestos/<fuente>/<dataset>/fecha=AAAA-MM-DD/<HHMMSS>Z_<nnnn>.<ok|err
 bronze/_contenido/<fuente>/<dataset>/<sha256[:2]>/<sha256>.json                   índice sha256 -> archivo (deduplica)
 bronze/_estado/<fuente>/<trabajo>/<AAAAMMDDTHHMMSS>Z_<nnnn>.json                  avance del trabajo (append-only)
 bronze/_estado/tiingo/_cuota/...                                                   cuota de Tiingo (50/h, 1,000/día, 500 símbolos/mes)
+bronze/_estado/sec/_docs/<TICKER>/<accn>.json                                      filing ya bajado (no se vuelve a pedir)
 ```
 
 - `fecha=` es la fecha UTC de **ingesta** (qué sabíamos ese día), no la de los datos.
@@ -48,13 +52,16 @@ errores transitorios → hasta 3 intentos. Si una tanda agrega fallidos, la Lamb
 | Alpaca datos | 200 peticiones/min | `LimitadorTasa(180, 60 s)` por proceso + concurrencia reservada 1; `feed=sip` recorta el fin a ahora − 16 min |
 | Tiingo | 50/h, 1,000/día, 500 símbolos únicos/mes | Cuota persistida en bronze con márgenes (45/h, 900/día, 450/mes); sin reintentos automáticos (cada intento gasta cuota) |
 | FRED | 120 peticiones/min (oficial, `docs/api/fred/errors.html`) | `LimitadorTasa(60, 60 s)` + concurrencia 1; 429 se reintenta respetando `Retry-After` |
+| SEC | 10 peticiones/s (oficial) | `LimitadorTasa(2, 1 s)` con tope duro + concurrencia 1; un 403 detiene toda la tanda y suena la alarma; cada documento se pide una vez (marcas en `_estado/sec/_docs/`) |
+| Banxico | Históricos: 200 en 5 min, 10,000/día | `LimitadorTasa(30, 300 s)`; ~8 peticiones de carga y 1 al día |
+| OpenFIGI | Con llave: 250/min, 100 jobs por petición | 1 petición por semana |
 
 ## Credenciales
 
 En Lambda: SSM SecureString `/eslabon/lab/alpaca/key_id`, `/eslabon/lab/alpaca/secret`, `/eslabon/lab/tiingo/token`,
-`/eslabon/lab/fred/api_key` (los crea Kike; la variable `ESLABON_SSM_PREFIJO=/eslabon/lab` activa ese modo). En
-local: `ESLABON_ALPACA_KEY_ID`, `ESLABON_ALPACA_SECRET`, `ESLABON_TIINGO_TOKEN`, `ESLABON_FRED_API_KEY`, con alias a
-los nombres estándar `APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `TIINGO_API_KEY`, `FRED_API_KEY`. Los errores dicen qué nombre falta, nunca el valor.
+`/eslabon/lab/fred/api_key`, `/eslabon/lab/banxico/token`, `/eslabon/lab/openfigi/api_key` (los crea Kike; SEC no usa llave; la variable `ESLABON_SSM_PREFIJO=/eslabon/lab` activa ese modo). En
+local: `ESLABON_ALPACA_KEY_ID`, `ESLABON_ALPACA_SECRET`, `ESLABON_TIINGO_TOKEN`, `ESLABON_FRED_API_KEY`, `ESLABON_BANXICO_TOKEN`, `ESLABON_OPENFIGI_API_KEY`, con alias a
+los nombres estándar `APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `TIINGO_API_KEY`, `FRED_API_KEY`, `BANXICO_TOKEN`, `OPENFIGI_API_KEY`. Los errores dicen qué nombre falta, nunca el valor.
 
 ## Universo
 

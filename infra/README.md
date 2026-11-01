@@ -265,7 +265,11 @@ Permisos (mínimo privilegio): cada conector escribe/lee SOLO `bronze/<fuente>/`
 |---|---|---|
 | `eslabon-alpaca-diario` | 18:30 | Barras 1Day de las últimas ~2 semanas (captura correcciones), 1Min de SPY/QQQ del día, acciones corporativas de −10 a +90 días |
 | `eslabon-tiingo-diario` | 18:40, 19:40, 20:40 | ~72 tickers en tandas de ≤ 45 (cuota por hora); la 3.ª normalmente no gasta nada |
-| `eslabon-fred-diario` | 18:15 | FRED: 9 series, últimos 30 días tal como se conocen hoy (`estado_programacion_fred`, ver "FRED y precios antes de 2016") |
+| `eslabon-fred-diario` | 18:15 | FRED: 11 series, últimos 30 días tal como se conocen hoy (`estado_programacion_fred`, ver "FRED y precios antes de 2016") |
+| `eslabon-banxico-diario` | 18:20 | FIX de los últimos 10 días (`estado_programacion_banxico`, ver "SEC, Banxico y OpenFIGI") |
+| `eslabon-openfigi-semanal` | Lunes 18:25 | Foto de identidad de los 72 tickers + GOOG (`estado_programacion_openfigi`) |
+| `eslabon-sec-diario` | 22:30 | Submissions y documentos nuevos de la última semana (`estado_programacion_sec`); silver lo toma al día siguiente |
+| `eslabon-sec-historico` | cada 20 min | Solo durante la carga histórica de SEC (`estado_backfill_sec`) |
 | `eslabon-silver-diario` | 21:00 | Bronze → silver incremental (precios y `macro_diaria`) |
 | `eslabon-tiingo-historico` | cada 65 min | Solo durante la carga histórica (`estado_backfill_tiingo`) |
 
@@ -498,3 +502,100 @@ gratuita que ya existe (sin costo de API) y < 0.02 USD de S3.
 - **ICE BofA y Cboe tienen copyright:** uso interno; esas cifras no salen de la cuenta ni van a otros proveedores.
 - **FRED a las 4:16 pm ET:** un valor con `realtime_start = D` no se conocía al cierre de D; para señales al cierre
   usar el vintage de D-1.
+
+## SEC, Banxico y OpenFIGI (D-029)
+
+Alta: 2026-11-01. **Escrito y validado (`terraform validate` OK), NO planeado ni aplicado.** Fuentes, conteos y reglas
+point-in-time en [`docs/investigacion/21-sec-banxico-openfigi.md`](../docs/investigacion/21-sec-banxico-openfigi.md).
+
+### Qué cambia en Terraform
+
+| Archivo | Recurso | Para qué |
+|---|---|---|
+| `etapa1_lambdas.tf` | 3 entradas más en `local.etapa1`: `eslabon-sec-conector` (512 MB, 15 min), `eslabon-banxico-conector` y `eslabon-openfigi-conector` (256 MB, 5 min), arm64, concurrencia 1. Cada una: log group, rol propio, política mínima (solo su prefijo de bronze y su parámetro SSM; SEC sin SSM ni KMS), alarma de errores → SNS | Ingesta |
+| `etapa1_lambdas.tf` | Silver lee además `bronze/{sec,banxico,openfigi}/*` y sus manifiestos | Tablas nuevas |
+| `etapa1_programaciones.tf` | `sec-diario`, `sec-historico`, `banxico-diario`, `openfigi-semanal`, todas **`DISABLED`** | Programación |
+| `athena.tf` | Tablas `sec_filings`, `sec_hechos_xbrl`, `sec_form4` (proyección por `ticker`) e `identidad_valores`; `macro_diaria` suma `DEXMXUS`, `SF43718` y `SF60653` a su enum | SQL |
+| `presupuesto.tf` | +3 roles en `roles_frenables` y 3 patrones en `arns_roles_eslabon` | El freno también los detiene |
+
+Plan esperado (estimado, NO corrido): ~**26 por agregar** (3 × Lambda, rol, política, log group, invoke config, alarma = 18; 4
+schedules; 4 tablas Glue), y cambios en sitio en: código de todas las Lambdas de etapa 1 (zip nuevo), entorno de FRED
+(`fred-v3`), tabla `macro_diaria`, política de silver y del scheduler, bucket bronze, acción y política del freno. **Nada se destruye**;
+si el plan muestra un destroy, no aplicar y avisar.
+
+Costo: **≈ 0.35-0.40 USD/mes** + **≈ 0.55-0.70 USD una sola vez**.
+
+### Pasos para Kike (en orden)
+
+El orden importa: primero el código (el `apply`), después invocar (L-028). Las llaves ya están en SSM y probadas
+(`/eslabon/lab/banxico/token`, `/eslabon/lab/openfigi/api_key`, 2026-11-01); SEC no usa llave.
+
+1. **Plan y apply** (con tu OK; antes, `scripts\empaquetar\capa_silver.py` si `build/capa-silver/` no existe):
+
+   ```powershell
+   terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -out=tfplan-fuentes
+   terraform -chdir=infra/lab show tfplan-fuentes   # revisar: nada destruido, schedules nuevos en DISABLED
+   ```
+
+   Si ya tienes prendidas programaciones de etapa 1 o FRED, repite aquí sus `-var` para no apagarlas. Aplicar `tfplan-fuentes`
+   como en las etapas anteriores.
+2. **Pruebas chicas** (una petición o pocas; revisa `"completo": true` y `"fallidos": {}`). Banxico confirma la forma de respuesta:
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-banxico-conector --payload '{}' --cli-binary-format raw-in-base64-out --profile default --region us-east-1 salida.json; Get-Content salida.json
+   aws lambda invoke --function-name eslabon-openfigi-conector --payload '{}' --cli-binary-format raw-in-base64-out --profile default --region us-east-1 salida.json; Get-Content salida.json
+   aws lambda invoke --function-name eslabon-sec-conector --payload '{\"simbolos\":[\"NVDA\"]}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+3. **Cargas históricas chicas** (Banxico ~8 peticiones; `DEXMXUS` de FRED para el cuadre, ~2-4 peticiones; OpenFIGI no tiene histórico):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-banxico-conector --payload '{\"modo\":\"historico\"}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   aws lambda invoke --function-name eslabon-fred-conector --payload '{\"modo\":\"historico\",\"series\":[\"DEXMXUS\"]}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+4. **Carga histórica de SEC** (25,771 peticiones a 2/s, ~19 tandas, **~6 horas**, sin intervención):
+
+   ```powershell
+   terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -var "estado_backfill_sec=ENABLED" -out=tfplan-sec   # + tus otros -var; solo cambia un schedule
+   ```
+
+   Aplicar. Revisar avance con el log de `eslabon-sec-conector`; cuando diga `"completo": true`, **apagarlo** con el mismo plan
+   sin ese `-var`. Si suena la alarma por un 403 de la SEC, el schedule sigue pidiendo 1 petición por tanda: apágalo y avisa; no se
+   insiste, no se cambia IP. Alternativa a mano: invocar 19 veces con `{\"modo\":\"historico\"}`.
+5. **Silver** (`sec` tarda varias invocaciones la primera vez; repite hasta `"pendientes": []`):
+
+   ```powershell
+   aws lambda invoke --function-name eslabon-silver-transformador --payload '{\"tablas\":[\"macro\",\"banxico\",\"identidad\"]}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   aws lambda invoke --function-name eslabon-silver-transformador --payload '{\"tablas\":[\"sec\"]}' --cli-binary-format raw-in-base64-out --cli-read-timeout 960 --profile default --region us-east-1 salida.json; Get-Content salida.json
+   ```
+
+6. **Cuadres** (solo SELECT en Athena):
+
+   ```powershell
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\identidad.py
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\banxico.py
+   C:\Dev\radar-mercados\.venv\Scripts\python.exe -I scripts\cuadres\sec.py
+   ```
+
+   Criterios: 72 de 72 mapeados o motivo por cada faltante; COHR = CIK 820318 con filings previos a 2022-07 como II-VI; GOOGL y GOOG
+   con ShareClassFIGI distintos; FIX vs DEXMXUS >= 98 % con |dif| <= 1 %; para pagos = FIX de 2 días hábiles antes >= 99 %; FIX
+   nunca conocido el mismo día; XBRL vs 10-K de NVDA y MSFT con diferencia 0; Form 4 sin presentación antes de la operación (cada caso
+   se revisa a mano, L-016, no se borra); `filed` = fecha del filing. Reportes en `data/cuadres/` (no van a git).
+7. **Prender lo diario** cuando los cuadres pasen:
+
+   ```powershell
+   terraform -chdir=infra/lab plan -var "correo_alertas=tmle0506@gmail.com" -var "estado_programacion_sec=ENABLED" -var "estado_programacion_banxico=ENABLED" -var "estado_programacion_openfigi=ENABLED" -out=tfplan   # + tus otros -var
+   ```
+
+   Revisar (solo cambian 3 schedules) → aplicar.
+
+### Advertencias
+
+- **`acceptanceDateTime` del JSON no se usa** (L-029). Para un backtest: `conocido_desde`.
+- **Solo las 31 acciones del núcleo** en SEC; los 41 ETFs no. SEC cubre filings desde 2016-01-01 en Form 4 y encabezados; lo anterior se puede pedir con `{\"modo\":\"historico\",\"desde\":\"AAAA-MM-DD\"}`.
+- **`identidad_valores` no sabe del pasado** (`valid_from` = primera foto). Para el pasado: `nombre_en_filing` en `sec_filings`.
+- **TSM sin Form 4 antes de 2026-03-24:** ausencia de datos, no ausencia de operaciones.
+- **FIX:** `realtime_start` = DOF (P-14, pendiente de Kike). Si se cambia: `REGLA_PUBLICACION` y `{\"reconstruir\":true,\"tablas\":[\"banxico\"]}`.
+- **Silver diario tarda más:** SEC va al final y corta a tiempo; si deja `pendientes`, la corrida del día siguiente sigue.
+- **Sesgo de selección (L-010):** el universo se armó en 2026; los Form 4 y XBRL de estas empresas no sirven para elegir qué probar.

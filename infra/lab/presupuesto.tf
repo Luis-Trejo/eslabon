@@ -21,6 +21,9 @@ locals {
     aws_iam_role.etapa1["tiingo"].name,
     aws_iam_role.etapa1["silver"].name,
     aws_iam_role.etapa1["fred"].name,
+    aws_iam_role.etapa1["sec"].name,
+    aws_iam_role.etapa1["banxico"].name,
+    aws_iam_role.etapa1["openfigi"].name,
     aws_iam_role.scheduler_etapa1.name,
     aws_iam_role.backtest.name,
   ]
@@ -36,6 +39,9 @@ locals {
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-tiingo-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-silver-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-fred-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-sec-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-banxico-*",
+    "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-openfigi-*",
     "arn:${local.particion}:iam::${local.cuenta}:role/${local.prefijo}-backtest-*",
   ]
 }
