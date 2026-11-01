@@ -54,3 +54,4 @@
 | P-10 | Topes de tokens/costo por periodo del motor de mejora (§4) | MOTOR-DE-MEJORA | Pendiente de Kike |
 | P-13 | Gemini fuera del v0 de la mesa: desde 2026-06-18 Gemini CLI ya no acepta cuentas personales de Google y Antigravity CLI prohíbe envolverlo en agentes de terceros con planes de consumo (riesgo de suspensión). Alternativa: API key de AI Studio (pago por uso, centavos, key en SSM) — recomendación del agente: **fuera del v0** | investigacion/16 | Pendiente de Kike |
 | P-08 | — | — | Resuelta en D-026 (tmle0506@gmail.com) |
+| P-14 | FIX en `macro_diaria`: `realtime_start` = día de publicación en el DOF (conservadora, ya implementada) o = fecha de determinación (Banxico lo difunde desde las 12:00 CDMX de ese día). Recomendación del agente: **dejar el DOF** | investigacion/21 | Pendiente de Kike |
