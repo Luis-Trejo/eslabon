@@ -12,9 +12,9 @@
 locals {
   # Roles a los que el freno les adjunta la denegación. Al agregar roles de cómputo nuevos
   # (Step Functions, Fargate...), súmalos aquí.
+  # El archivador de Taiwán y su scheduler quedan FUERA a propósito (D-034, resuelve P-11): cuestan centavos y un
+  # periodo sin archivar no siempre se recupera (L-008). Conservan su alarma de errores y los correos de presupuesto.
   roles_frenables = [
-    aws_iam_role.taiwan.name,
-    aws_iam_role.scheduler.name,
     aws_iam_role.operador.name,
     # Etapa 1
     aws_iam_role.etapa1["alpaca"].name,

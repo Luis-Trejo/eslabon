@@ -41,7 +41,8 @@
   SIN C-007. ✔ Kike aplicó `tfplan-ua` (09:45); correcciones completas (C-001..C-007)
   subidas y silver reconstruido limpio (6 barras dudosas, 0 errores); Lambda de Tiingo probada desde AWS (SPY OK).
   ✔ 2026-11-01: llaves Banxico y OpenFIGI en SSM y probadas (FIX 18.7962 al 2026-10-30). En curso: conectores SEC,
-  Banxico y OpenFIGI en un worktree. Pendiente Kike: P-10/P-11/P-13, decisión holdings de ETFs (recomendado N-PORT). Archivos de Codex (`AGENTS.md`, `.codex/`)
+  Banxico y OpenFIGI en un worktree. D-034: Taiwán fuera del freno (código listo; va en el mismo plan que los conectores, sin aplicar aún).
+  Pendiente Kike: P-10/P-13, decisión holdings de ETFs (recomendado N-PORT). Archivos de Codex (`AGENTS.md`, `.codex/`)
   versionados, con prueba de espejo.
 
 ## Próximo paso
