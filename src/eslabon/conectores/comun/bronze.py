@@ -45,8 +45,9 @@ def _sello(ahora: dt.datetime, secuencia: int) -> str:
     return f"{ahora.astimezone(dt.timezone.utc):%H%M%S}Z_{secuencia:04d}"
 
 
-def llave_dato(fuente: str, dataset: str, ahora: dt.datetime, secuencia: int) -> str:
-    return f"{prefijo_datos(fuente, dataset)}fecha={ahora.astimezone(dt.timezone.utc):%Y-%m-%d}/{_sello(ahora, secuencia)}.json.gz"
+def llave_dato(fuente: str, dataset: str, ahora: dt.datetime, secuencia: int, extension: str = "json") -> str:
+    return (f"{prefijo_datos(fuente, dataset)}fecha={ahora.astimezone(dt.timezone.utc):%Y-%m-%d}/"
+            f"{_sello(ahora, secuencia)}.{extension}.gz")
 
 
 def llave_manifiesto(fuente: str, dataset: str, ahora: dt.datetime, secuencia: int, ok: bool) -> str:
@@ -80,6 +81,7 @@ def guardar_observacion(
     http_status: int | None,
     extra: dict | None = None,
     error: str | None = None,
+    extension: str = "json",
 ) -> dict:
     """Guarda el crudo (si hay y es nuevo) y el manifiesto. Regresa el registro del manifiesto.
 
@@ -115,7 +117,7 @@ def guardar_observacion(
                 comprimido = gzip.compress(cuerpo, mtime=0)
                 reg["bytes_gzip"] = len(comprimido)
                 reg["archivo"] = escritor.escribir_nuevo(
-                    llave_dato(fuente, dataset, ahora, secuencia),
+                    llave_dato(fuente, dataset, ahora, secuencia, extension),
                     comprimido,
                     tipo_contenido="application/gzip",
                     metadata={
