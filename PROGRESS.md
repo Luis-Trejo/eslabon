@@ -42,8 +42,8 @@
   subidas y silver reconstruido limpio (6 barras dudosas, 0 errores); Lambda de Tiingo probada desde AWS (SPY OK).
   ✔ 2026-11-01: llaves Banxico y OpenFIGI en SSM y probadas (FIX 18.7962 al 2026-10-30). Conectores SEC,
   Banxico y OpenFIGI integrados (369 pruebas). ✔ Kike aplicó `tfplan-conectores` (10:26, incluye D-034); pruebas chicas OK
-  (Banxico, OpenFIGI, SEC con NVDA) y Banxico histórico 8/8. **Falta:** carga de `DEXMXUS` (invocación pendiente de
-  aprobación), Kike aplica `tfplan-sec` (0/2/0: `sec-historico` y `fred-diario`, que seguía apagado) → ~6 h de carga →
+  (Banxico, OpenFIGI, SEC con NVDA) y Banxico histórico 8/8. ✔ 2026-11-07: Kike aplicó `tfplan-sec` (`sec-historico` y
+  `fred-diario` ENABLED), `DEXMXUS` cargado, push al día. **En curso:** carga histórica de SEC (~6 h, cada 20 min) →
   apagar `sec-historico` → silver y cuadres (`infra/README.md`, "SEC, Banxico y OpenFIGI") → prender lo diario. D-034: Taiwán fuera del freno (código listo; va en el mismo plan que los conectores, sin aplicar aún).
   Pendiente Kike: P-10/P-13, decisión holdings de ETFs (recomendado N-PORT). Archivos de Codex (`AGENTS.md`, `.codex/`)
   versionados, con prueba de espejo.
